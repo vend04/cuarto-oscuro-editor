@@ -17,7 +17,7 @@ if (editor) inicia();
 function inicia() {
   const LADO_MAX = 4096, PIXELES_MAX = 16e6, PESO_MAX = 20 * 1024 * 1024;
   const vista = $("#vista"), pincel = $("#pincel"), antes = $("#antes"), lienzo = $("#lienzo");
-  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: !matchMedia("(pointer: coarse)").matches, nombre: "foto" };
+  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: false, nombre: "foto" };
 
   const crea = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
   const copia = (c) => { const d = crea(c.width, c.height); d.getContext("2d").drawImage(c, 0, 0); return d; };
@@ -41,6 +41,7 @@ function inicia() {
     editor.dataset.fase = "foto";
     mensaje(k < 1 ? `La foto se ha reducido a ${c.width} × ${c.height} para que quepa en la memoria.` : "");
     pinta();
+    precarga();
   }
 
   // ---------- Dibujar en pantalla ----------
@@ -107,8 +108,17 @@ function inicia() {
   }
 
   let obrero = null;
+  const despierta = () => (obrero ||= new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));
+
+  // Carga la herramienta en cuanto hay una foto, para que esté lista al pulsar el botón.
+  function precarga() {
+    if (estado.ocupado || !estado.actual || navigator.connection?.saveData) return;
+    const h = estado.herramienta;
+    despierta().postMessage({ tarea: "precarga", nombre: h === "borrar" && estado.calidad ? "borrarCalidad" : h });
+  }
+
   function trabaja(datos, mover = []) {
-    obrero ||= new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    despierta();
     return new Promise((bien, mal) => {
       cancelar = () => { obrero?.terminate(); obrero = null; mal(new Error("cancelado")); };
       let inicio = 0;
@@ -116,7 +126,7 @@ function inicia() {
         if (data.tipo === "listo") return bien(data);
         if (data.tipo === "error") { console.warn(data.detalle); obrero.terminate(); obrero = null; return mal(new Error(data.motivo)); }
         const p = Math.round(data.valor * 100);
-        if (data.fase === "descarga") progreso(`Descargando la herramienta (${mb(data.extra)}, solo la primera vez): ${p} %`, data.valor);
+        if (data.fase === "descarga") progreso(`Preparando la herramienta, solo la primera vez: ${p} %`, data.valor);
         else if (data.fase === "prepara") progreso("Preparando la herramienta…", null);
         else {
           inicio ||= performance.now();
@@ -148,7 +158,7 @@ function inicia() {
     catch (e) {
       const t = {
         cancelado: "Cancelado. La foto sigue como estaba.",
-        red: "No se ha podido descargar la herramienta. Revisa tu conexión y vuelve a intentarlo.",
+        red: "No se ha podido cargar la herramienta. Revisa tu conexión y vuelve a intentarlo.",
         memoria: "A este dispositivo le falta memoria para esta foto. Cierra otras pestañas o prueba con una más pequeña.",
         vacio: "No se distingue un protagonista en la foto. Funciona mejor si destaca sobre el fondo.",
       };
@@ -330,13 +340,13 @@ function inicia() {
   editor.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) abre(f, f.name); });
   addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) abre(f, "foto"); });
 
-  $$("[data-elige]").forEach((b) => b.addEventListener("click", () => { if (estado.ocupado) return; estado.herramienta = b.dataset.elige; mensaje(""); compara(false); paneles(); }));
+  $$("[data-elige]").forEach((b) => b.addEventListener("click", () => { if (estado.ocupado) return; estado.herramienta = b.dataset.elige; mensaje(""); compara(false); paneles(); precarga(); }));
   $("#hacer-fondo").addEventListener("click", quitaFondo);
   $("#hacer-borrar").addEventListener("click", borraMarcado);
   $("#hacer-aumentar").addEventListener("click", aumenta);
   $("#limpiar").addEventListener("click", () => pincel.getContext("2d").clearRect(0, 0, pincel.width, pincel.height));
   $$("[data-escala]").forEach((b) => b.addEventListener("click", () => { estado.escala = +b.dataset.escala; paneles(); }));
-  $$("[data-calidad]").forEach((b) => b.addEventListener("click", () => { estado.calidad = b.dataset.calidad === "si"; paneles(); }));
+  $$("[data-calidad]").forEach((b) => b.addEventListener("click", () => { estado.calidad = b.dataset.calidad === "si"; paneles(); precarga(); }));
   $$("[data-relleno]").forEach((b) => b.addEventListener("click", () => cambiaRelleno(b.dataset.relleno)));
   $("#color").addEventListener("input", () => cambiaRelleno("color"));
   $("#elige-imagen").addEventListener("click", () => $("#archivo-fondo").click());

@@ -8,6 +8,11 @@
 <meta property="og:title" content="Aumentar la resolución de una foto con IA, gratis | Cuarto oscuro">
 <meta property="og:description" content="Aumenta tus fotos 2x o 4x con IA y recupera nitidez. Gratis, sin registro y sin subir la foto.">
 <meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/aumentar-resolucion/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/aumentar-resolucion/">
 <meta name="theme-color" content="#191112">
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +25,11 @@
 <div class="entrada"><h1>Aumenta la resolución de tu foto</h1><p>Haz tus fotos 2 o 4 veces más grandes, con bordes más limpios y más detalle.</p></div>
 
 <div id="editor" data-herramienta="aumentar" data-fase="vacio">
+  <div class="pestanas" role="group" aria-label="Herramientas">
+    <button type="button" data-elige="fondo" aria-pressed="false">Quitar fondo</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">Borrar objetos</button>
+      <button type="button" data-elige="aumentar" aria-pressed="true">Aumentar resolución</button>
+  </div>
   <div class="mesa">
     <div class="vacio sin-foto">
       <strong><span class="raton">Suelta aquí tu foto</span><span class="tactil">Elige una foto</span></strong>
@@ -43,12 +53,8 @@
     <span id="medidas"></span>
   </div>
   <div class="mandos">
-    <div class="pestanas" role="group" aria-label="Herramientas">
-      <button type="button" data-elige="fondo" aria-pressed="false">Quitar fondo</button>
-      <button type="button" data-elige="borrar" aria-pressed="false">Borrar objetos</button>
-      <button type="button" data-elige="aumentar" aria-pressed="true">Aumentar resolución</button>
-    </div>
     <p class="nota sin-foto">Elige una foto para empezar. Puedes usar varias herramientas sobre la misma.</p>
+    <p class="nota sin-foto">La primera vez, la herramienta tarda un poco en cargar. Mejor con wifi: quitar el fondo ocupa unos <span data-peso="fondo"></span>.</p>
     <div class="panel con-foto" data-panel="fondo" hidden>
       <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
       <div id="opciones-fondo" class="panel" hidden>
@@ -71,7 +77,7 @@
         <button type="button" data-calidad="no">Rápido</button>
         <button type="button" data-calidad="si">Mejor calidad</button>
       </div>
-      <p>La primera vez se descargan <span data-peso="borrar"></span> (rápido) o <span data-peso="borrarCalidad"></span> (mejor calidad).</p>
+      <p>«Mejor calidad» carga <span data-peso="borrarCalidad"></span> la primera vez.</p>
       <button class="principal" type="button" id="hacer-borrar">Borrar lo pintado</button>
       <button type="button" id="limpiar">Quitar la marca</button>
     </div>

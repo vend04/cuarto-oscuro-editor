@@ -12,9 +12,9 @@ export const MODELOS = {
     bytes: 45902969,
   },
   borrar: {
-    url: "https://huggingface.co/imagingforgood/mi-gan-512-onnx/resolve/b94582e6cb37acab2785e6a3ddb89dc5656ff8e8/migan.onnx",
-    sha: "593eba0b7e04730f1b61c0a3cbca68d97d8d6a7ff5c6a44a7b9d7fcd880fc5ae",
-    bytes: 29546882,
+    url: "/modelos/borrar.onnx",
+    sha: "6132b992915b55e5f49b597fd5c141e2622f04883ebc772aaaeb684888fb2814",
+    bytes: 14824232,
   },
   borrarCalidad: {
     url: "https://huggingface.co/AUXOUT-TEAM/agit-lama-inpainting/resolve/5646fb0bbd8887fac005e0bd3be7047f2211f74b/lama_fp16w.onnx",
@@ -23,7 +23,7 @@ export const MODELOS = {
   },
   aumentar: {
     url: "/modelos/aumentar.onnx",
-    sha: "1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112",
-    bytes: 4866417,
+    sha: "22626b3ffa4616facdf5f59aa2016cd1269a180b2b533e973eba9ea5fcff303d",
+    bytes: 2450229,
   },
 };

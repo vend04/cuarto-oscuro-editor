@@ -1,6 +1,9 @@
 // Crea las páginas HTML a partir de los textos de abajo. Uso: node generar.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 
+// Dirección de la web. Si cambia, corrígela aquí y vuelve a generar las páginas.
+const SITIO = "https://cuarto-oscuro-editor.vercel.app";
+
 const HERR = {
   fondo: { url: "/quitar-fondo/", nombre: "Quitar fondo" },
   borrar: { url: "/borrar-objetos/", nombre: "Borrar objetos" },
@@ -9,6 +12,9 @@ const HERR = {
 
 const editor = (h) => `
 <div id="editor" data-herramienta="${h}" data-fase="vacio">
+  <div class="pestanas" role="group" aria-label="Herramientas">
+    ${Object.entries(HERR).map(([k, v]) => `<button type="button" data-elige="${k}" aria-pressed="${k === h}">${v.nombre}</button>`).join("\n      ")}
+  </div>
   <div class="mesa">
     <div class="vacio sin-foto">
       <strong><span class="raton">Suelta aquí tu foto</span><span class="tactil">Elige una foto</span></strong>
@@ -32,10 +38,8 @@ const editor = (h) => `
     <span id="medidas"></span>
   </div>
   <div class="mandos">
-    <div class="pestanas" role="group" aria-label="Herramientas">
-      ${Object.entries(HERR).map(([k, v]) => `<button type="button" data-elige="${k}" aria-pressed="${k === h}">${v.nombre}</button>`).join("\n      ")}
-    </div>
     <p class="nota sin-foto">Elige una foto para empezar. Puedes usar varias herramientas sobre la misma.</p>
+    <p class="nota sin-foto">La primera vez, la herramienta tarda un poco en cargar. Mejor con wifi: quitar el fondo ocupa unos <span data-peso="fondo"></span>.</p>
     <div class="panel con-foto" data-panel="fondo" hidden>
       <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
       <div id="opciones-fondo" class="panel" hidden>
@@ -58,7 +62,7 @@ const editor = (h) => `
         <button type="button" data-calidad="no">Rápido</button>
         <button type="button" data-calidad="si">Mejor calidad</button>
       </div>
-      <p>La primera vez se descargan <span data-peso="borrar"></span> (rápido) o <span data-peso="borrarCalidad"></span> (mejor calidad).</p>
+      <p>«Mejor calidad» carga <span data-peso="borrarCalidad"></span> la primera vez.</p>
       <button class="principal" type="button" id="hacer-borrar">Borrar lo pintado</button>
       <button type="button" id="limpiar">Quitar la marca</button>
     </div>
@@ -122,9 +126,9 @@ const paginas = [
 <div class="entrada"><h1>Edita tus fotos con IA sin subirlas a ningún sitio</h1><p>Quita el fondo, borra lo que sobra y aumenta la resolución. Gratis, sin registro y sin límite de fotos.</p></div>
 ${editor("fondo")}
 <section><h2>Qué puedes hacer</h2><div class="ejemplos">${["fondo", "borrar", "aumentar"].map((k) => ejemplo(k, true)).join("")}</div></section>
-<section class="dos"><div><h2>Por qué es gratis</h2><p>La IA funciona en tu móvil u ordenador, no en un servidor nuestro. Como no pagamos por cada foto, tú tampoco. La primera vez se descarga la herramienta y después abre mucho más rápido.</p></div>
+<section class="dos"><div><h2>Por qué es gratis</h2><p>La IA funciona en tu móvil u ordenador, no en un servidor nuestro. Como no pagamos por cada foto, tú tampoco. La primera vez tarda un poco en cargar y después va mucho más rápido.</p></div>
 <div><h2>Lo que viene</h2><p>Estamos preparando más herramientas: mejorar y enfocar fotos, colorear y restaurar fotos antiguas, ampliar los bordes, cambiar de peinado o de ropa, y crear imágenes desde un texto.</p></div></section>
-${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Cuánto ocupa la descarga?", "Unos 46 MB para quitar fondos, 30 MB para borrar objetos en modo rápido, 103 MB en mejor calidad y 5 MB para aumentar la resolución, además del motor que las ejecuta. Cada herramienta se descarga solo cuando la usas, así que es mejor hacerlo con wifi."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}` },
+${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Por qué tarda la primera vez?", "Porque el navegador carga la herramienta: unos 46 MB para quitar fondos, 15 MB para borrar objetos (103 MB en mejor calidad) y 3 MB para aumentar la resolución, además del motor que las ejecuta. No instalas nada, y cada una se carga solo cuando la usas."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}` },
   herramienta("fondo", { titulo: "Quitar el fondo de una foto con IA, gratis | Cuarto oscuro", desc: "Quita el fondo de tus fotos gratis y descárgalas en PNG transparente, con otro color o con otro fondo. Sin registro y sin subir la foto.", h1: "Quita el fondo de tu foto", frase: "Descárgala en PNG transparente o ponle un color, otra foto o el fondo desenfocado.",
     pasos: ["Elige una foto en JPG, PNG o WebP.", "Pulsa «Quitar el fondo» y espera al recorte.", "Elige qué poner detrás y descárgala."],
     consejos: ["Funciona mejor si el protagonista destaca sobre el fondo y hay buena luz.", "El pelo suelto, el cristal y las sombras son lo más difícil de recortar.", "Descarga en PNG para conservar la transparencia. En JPG, el fondo se vuelve blanco."],
@@ -139,12 +143,12 @@ ${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles recien
     faq: [["¿Cuál es el tamaño máximo?", "El resultado puede llegar a 16 megapíxeles, el máximo que aguantan muchos móviles."], ["¿Por qué tarda más que las otras herramientas?", "Porque trabaja la foto trozo a trozo. En ordenadores con una tarjeta gráfica compatible va mucho más rápido."]] }),
   { url: "/como-funciona/", titulo: "Cómo funciona | Cuarto oscuro", desc: "Cómo edita tus fotos Cuarto oscuro sin subirlas a un servidor, qué se descarga y qué modelos de IA usa.", cuerpo: `
 <article class="texto"><h1>Cómo funciona</h1><p>Cuarto oscuro edita tus fotos dentro del navegador. En vez de enviar la foto a un servidor con IA, descarga la IA a tu dispositivo.</p>
-<h2>Qué se descarga</h2><p>Cada herramienta se descarga la primera vez que la usas y queda guardada en el navegador. Si borras los datos de navegación, se descargará otra vez.</p>
+<h2>Qué se descarga</h2><p>Cada herramienta se carga la primera vez que eliges una foto para ella y queda guardada en el navegador. Si borras los datos de navegación, se descargará otra vez.</p>
 <h2>Límites</h2><ul class="lista"><li>Archivos de hasta 20 MB y resultados de hasta 16 megapíxeles.</li><li>No hay límite de fotos.</li><li>La velocidad depende de tu dispositivo.</li></ul>
 <h2>Modelos y créditos</h2><ul class="lista"><li><strong>Quitar fondo:</strong> <a href="https://github.com/xuebinqin/DIS">IS-Net</a>, licencia Apache 2.0.</li><li><strong>Borrar objetos:</strong> <a href="https://github.com/Picsart-AI-Research/MI-GAN">MI-GAN</a>, licencia MIT, y <a href="https://github.com/advimman/lama">LaMa</a>, licencia Apache 2.0.</li><li><strong>Aumentar resolución:</strong> <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, licencia BSD 3-Clause.</li><li><strong>Motor:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, licencia MIT.</li><li><strong>Letra:</strong> <a href="https://github.com/Familjen-Sthlm/Familjen-Grotesk">Familjen Grotesk</a>, licencia OFL 1.1.</li><li><strong>Fotos de prueba:</strong> dominio público (CC0), de Rachel Michetti, Stéfan van der Walt y SpaceX.</li></ul></article>` },
   { url: "/privacidad/", titulo: "Privacidad | Cuarto oscuro", desc: "Qué pasa con tus fotos y tus datos en Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Privacidad</h1><p>Tus fotos no salen de tu dispositivo. No las recibimos, no las guardamos y no podemos verlas.</p>
-<h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y descargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Vercel</strong>, donde está alojada la web.</li><li><strong>jsDelivr</strong>, de donde se descarga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se descargan las herramientas de quitar fondo y borrar objetos.</li></ul>
+<h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y descargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Vercel</strong>, donde está alojada la web.</li><li><strong>jsDelivr</strong>, de donde se descarga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se descargan la herramienta de quitar fondo y el modo «Mejor calidad» de borrar objetos.</li></ul>
 <h2>Qué se guarda en tu navegador</h2><p>Las herramientas descargadas, para no repetir la descarga. Puedes borrarlas desde los ajustes de tu navegador, en los datos de esta web.</p>
 <h2>Cambios</h2><p>Si alguna herramienta futura necesita enviar la foto a un servicio externo, se avisará antes de usarla.</p><p data-contacto hidden></p></article>` },
   { url: "/condiciones/", titulo: "Condiciones de uso | Cuarto oscuro", desc: "Condiciones de uso de Cuarto oscuro.", cuerpo: `
@@ -164,11 +168,17 @@ const pagina = (p) => `<!doctype html>
 <meta property="og:title" content="${p.titulo}">
 <meta property="og:description" content="${p.desc}">
 <meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${SITIO}${p.url}">
+<meta property="og:image" content="${SITIO}/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="${SITIO}${p.url}">
 <meta name="theme-color" content="#191112">
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/estilo.css">
-<script type="module" src="/js/editor.js"></script>
+<script type="module" src="/js/editor.js"></script>${p.url === "/" ? `
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "Cuarto oscuro", url: SITIO + "/", description: p.desc, inLanguage: "es", applicationCategory: "MultimediaApplication", operatingSystem: "Cualquiera", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } })}</script>` : ""}
 </head>
 <body>
 <header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal">${NAV.map(([u, n]) => `<a href="${u}"${u === p.url ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav></header>
@@ -182,4 +192,10 @@ for (const p of paginas) {
   mkdirSync("." + p.url, { recursive: true });
   writeFileSync("." + p.url + "index.html", pagina(p));
 }
+writeFileSync("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paginas.map((p) => `<url><loc>${SITIO}${p.url}</loc></url>`).join("\n")}
+</urlset>
+`);
+writeFileSync("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITIO}/sitemap.xml\n`);
 console.log(paginas.length + " páginas creadas");

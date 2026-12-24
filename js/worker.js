@@ -16,7 +16,13 @@ async function motor(tipo) {
   return motores[tipo];
 }
 
-async function descarga(nombre) {
+// Si la misma herramienta se pide dos veces (al elegir la foto y al pulsar el botón), solo se carga una.
+const enCurso = {};
+function descarga(nombre) {
+  return (enCurso[nombre] ||= descargaYa(nombre).finally(() => delete enCurso[nombre]));
+}
+
+async function descargaYa(nombre) {
   const m = MODELOS[nombre];
   let cache = null;
   try { cache = await caches.open("cuarto-oscuro-modelos-v1"); } catch {}
@@ -46,18 +52,19 @@ async function descarga(nombre) {
   return datos;
 }
 
-async function sesion(nombre, tipo = "cpu") {
+function sesion(nombre, tipo = "cpu") {
   const clave = nombre + tipo;
-  if (!sesiones[clave]) {
-    const datos = await descarga(nombre);
-    avisa("prepara", 0);
-    const ort = await motor(tipo);
-    sesiones[clave] = await ort.InferenceSession.create(datos, {
-      executionProviders: [tipo === "gpu" ? "webgpu" : "wasm"],
-      logSeverityLevel: 3,
-    });
-  }
-  return sesiones[clave];
+  return (sesiones[clave] ||= creaSesion(nombre, tipo).catch((e) => { delete sesiones[clave]; throw e; }));
+}
+
+async function creaSesion(nombre, tipo) {
+  const datos = await descarga(nombre);
+  avisa("prepara", 0);
+  const ort = await motor(tipo);
+  return ort.InferenceSession.create(datos, {
+    executionProviders: [tipo === "gpu" ? "webgpu" : "wasm"],
+    logSeverityLevel: 3,
+  });
 }
 
 // Devuelve la silueta del protagonista (1024 × 1024, de 0 a 255).
@@ -174,6 +181,11 @@ async function aumentar({ px, ancho: W, alto: H, escala }) {
 const tareas = { fondo, borrar, aumentar };
 
 onmessage = async ({ data }) => {
+  if (data.tarea === "precarga") {
+    // Si falla no pasa nada: se vuelve a intentar al pulsar el botón.
+    try { await (data.nombre === "aumentar" ? descarga("aumentar") : sesion(data.nombre)); } catch {}
+    return;
+  }
   try {
     const r = await tareas[data.tarea](data);
     const mover = [r.alfa?.buffer, r.px?.buffer, ...(r.salidas || []).map((s) => s.buffer)].filter(Boolean);
