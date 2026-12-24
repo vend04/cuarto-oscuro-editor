@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quitar el fondo de una foto con IA, gratis | Cuarto oscuro</title>
+<meta name="description" content="Quita el fondo de tus fotos gratis y descárgalas en PNG transparente, con otro color o con otro fondo. Sin registro y sin subir la foto.">
+<meta property="og:title" content="Quitar el fondo de una foto con IA, gratis | Cuarto oscuro">
+<meta property="og:description" content="Quita el fondo de tus fotos gratis y descárgalas en PNG transparente, con otro color o con otro fondo. Sin registro y sin subir la foto.">
+<meta property="og:locale" content="es_ES">
+<meta name="theme-color" content="#191112">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script type="module" src="/js/editor.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/quitar-fondo/" aria-current="page">Quitar fondo</a><a href="/borrar-objetos/">Borrar objetos</a><a href="/aumentar-resolucion/">Aumentar</a></nav></header>
+<main class="ancho">
+<div class="entrada"><h1>Quita el fondo de tu foto</h1><p>Descárgala en PNG transparente o ponle un color, otra foto o el fondo desenfocado.</p></div>
+
+<div id="editor" data-herramienta="fondo" data-fase="vacio">
+  <div class="mesa">
+    <div class="vacio sin-foto">
+      <strong><span class="raton">Suelta aquí tu foto</span><span class="tactil">Elige una foto</span></strong>
+      <button class="principal" type="button" data-abrir>Elegir foto</button>
+      <p>JPG, PNG o WebP, hasta 20 MB. No sale de tu dispositivo.</p>
+      <div><p>¿No tienes una a mano? Prueba con estas:</p>
+      <div class="pruebas">
+        <button type="button" data-prueba="/fotos/cafe.jpg" data-nombre="cafe"><img src="/fotos/cafe.jpg" alt="Usar la foto de una taza de café" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/gato.jpg" data-nombre="gato"><img src="/fotos/gato.jpg" alt="Usar la foto de un gato" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/cohete.jpg" data-nombre="cohete"><img src="/fotos/cohete.jpg" alt="Usar la foto de un cohete" width="92" height="68"></button>
+      </div></div>
+    </div>
+    <div id="lienzo" class="con-foto-lienzo">
+      <canvas id="vista" role="img" aria-label="Tu foto"></canvas>
+      <canvas id="antes" hidden></canvas>
+      <canvas id="pincel" hidden aria-label="Pinta sobre lo que quieres borrar"></canvas>
+      <div id="aro"></div>
+      <div class="bano"></div>
+      <input id="corte" type="range" min="0" max="100" value="50" aria-label="Comparar el antes y el después" hidden>
+    </div>
+    <span id="medidas"></span>
+  </div>
+  <div class="mandos">
+    <div class="pestanas" role="group" aria-label="Herramientas">
+      <button type="button" data-elige="fondo" aria-pressed="true">Quitar fondo</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">Borrar objetos</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar resolución</button>
+    </div>
+    <p class="nota sin-foto">Elige una foto para empezar. Puedes usar varias herramientas sobre la misma.</p>
+    <div class="panel con-foto" data-panel="fondo" hidden>
+      <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
+      <div id="opciones-fondo" class="panel" hidden>
+        <p>Elige qué poner detrás:</p>
+        <div class="fila">
+          <button type="button" data-relleno="transparente">Transparente</button>
+          <button type="button" data-relleno="blanco">Blanco</button>
+          <button type="button" data-relleno="desenfocado">Desenfocado</button>
+          <button type="button" id="elige-imagen" data-imagen>Otra foto</button>
+          <button type="button" data-relleno="color">Color</button>
+          <input type="color" id="color" value="#ffb199" aria-label="Color del fondo">
+        </div>
+        <input type="file" id="archivo-fondo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="panel con-foto" data-panel="borrar" hidden>
+      <p>Pinta por encima de lo que sobra, un poco más allá del borde.</p>
+      <label class="campo">Tamaño del pincel<input class="tira" id="grosor" type="range" min="8" max="110" value="36"></label>
+      <div class="fila">
+        <button type="button" data-calidad="no">Rápido</button>
+        <button type="button" data-calidad="si">Mejor calidad</button>
+      </div>
+      <p>La primera vez se descargan <span data-peso="borrar"></span> (rápido) o <span data-peso="borrarCalidad"></span> (mejor calidad).</p>
+      <button class="principal" type="button" id="hacer-borrar">Borrar lo pintado</button>
+      <button type="button" id="limpiar">Quitar la marca</button>
+    </div>
+    <div class="panel con-foto" data-panel="aumentar" hidden>
+      <div class="fila">
+        <button type="button" data-escala="2">2x</button>
+        <button type="button" data-escala="4">4x</button>
+      </div>
+      <p id="nota-aumentar"></p>
+      <button class="principal" type="button" id="hacer-aumentar">Aumentar resolución</button>
+    </div>
+    <div class="trabajando panel-t">
+      <p id="estado" role="status"></p>
+      <progress id="barra" max="1" aria-labelledby="estado"></progress>
+      <button type="button" id="cancelar">Cancelar</button>
+    </div>
+    <p id="mensaje" role="status"></p>
+    <div class="salida con-foto">
+      <div class="fila">
+        <button type="button" id="comparar" aria-pressed="false" disabled>Antes y después</button>
+        <button type="button" id="deshacer" disabled>Deshacer</button>
+      </div>
+      <div class="fila">
+        <select id="formato" aria-label="Formato de descarga"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <button class="principal" type="button" id="descargar" disabled>Descargar</button>
+      </div>
+      <button type="button" data-abrir>Abrir otra foto</button>
+    </div>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+  </div>
+</div>
+<noscript><p class="nota">El editor necesita JavaScript. Actívalo en tu navegador para usarlo.</p></noscript>
+<section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos"><li>Elige una foto en JPG, PNG o WebP.</li><li>Pulsa «Quitar el fondo» y espera al recorte.</li><li>Elige qué poner detrás y descárgala.</li></ol></div>
+<div><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption>La mesa desaparece y la taza queda recortada.</figcaption></figure></div></section>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Funciona mejor si el protagonista destaca sobre el fondo y hay buena luz.</li><li>El pelo suelto, el cristal y las sombras son lo más difícil de recortar.</li><li>Descarga en PNG para conservar la transparencia. En JPG, el fondo se vuelve blanco.</li></ul></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA se descarga en tu navegador y trabaja en tu propio dispositivo. La foto no se envía ni se guarda en ningún servidor.</p></details><details><summary>¿En qué formato se descarga?</summary><p>En PNG con el fondo transparente, o en JPG si le pones un fondo.</p></details><details><summary>¿Baja la calidad de la foto?</summary><p>No. La foto conserva su tamaño, hasta 16 megapíxeles. Las más grandes se reducen un poco al abrirlas.</p></details></section>
+<section><h2>Otras herramientas</h2><div class="ejemplos"><figure><div class="pareja"><img src="/fotos/borrar-antes.webp" alt="Una taza de café con una cucharilla" loading="lazy" width="600" height="400"><img src="/fotos/borrar-despues.webp" alt="La misma taza sin la cucharilla" loading="lazy" width="600" height="400"></div><figcaption><a href="/borrar-objetos/">Borrar objetos.</a> La cucharilla se borra y el plato se completa.</figcaption></figure><figure><div class="pareja"><img src="/fotos/ojo-antes.webp" alt="El ojo de un gato, borroso" loading="lazy" width="600" height="400"><img src="/fotos/ojo-despues.webp" alt="El mismo ojo, más nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/aumentar-resolucion/">Aumentar resolución.</a> El pelo y el ojo ganan detalle al pasar a 4x.</figcaption></figure></div></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+</body>
+</html>

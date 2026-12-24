@@ -1,0 +1,368 @@
+import { CONTACTO, MODELOS } from "./config.js";
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+if (CONTACTO) for (const e of $$("[data-contacto]")) {
+  const a = document.createElement("a");
+  a.href = "mailto:" + CONTACTO;
+  a.textContent = CONTACTO;
+  e.append("Contacto: ", a);
+  e.hidden = false;
+}
+
+const editor = $("#editor");
+if (editor) inicia();
+
+function inicia() {
+  const LADO_MAX = 4096, PIXELES_MAX = 16e6, PESO_MAX = 20 * 1024 * 1024;
+  const vista = $("#vista"), pincel = $("#pincel"), antes = $("#antes"), lienzo = $("#lienzo");
+  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: !matchMedia("(pointer: coarse)").matches, nombre: "foto" };
+
+  const crea = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const copia = (c) => { const d = crea(c.width, c.height); d.getContext("2d").drawImage(c, 0, 0); return d; };
+  const mb = (b) => Math.round(b / 1e6) + " MB";
+  const mensaje = (t, error) => { const m = $("#mensaje"); m.textContent = t || ""; m.classList.toggle("error", !!error); };
+
+  // ---------- Abrir una foto ----------
+  async function abre(archivo, nombre) {
+    if (estado.ocupado) return;
+    if (archivo.size > PESO_MAX) return mensaje("La foto pesa más de 20 MB. Prueba con una más ligera.", true);
+    let bmp;
+    try { bmp = await createImageBitmap(archivo, { imageOrientation: "from-image" }); }
+    catch { return mensaje("No se puede abrir este archivo. Usa una foto en JPG, PNG o WebP.", true); }
+    const k = Math.min(1, LADO_MAX / Math.max(bmp.width, bmp.height), Math.sqrt(PIXELES_MAX / (bmp.width * bmp.height)));
+    const c = crea(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
+    const g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    Object.assign(estado, { original: c, actual: c, historial: [], recorte: null, base: null, nombre: (nombre || "foto").replace(/\.[^.]+$/, "") });
+    editor.dataset.fase = "foto";
+    mensaje(k < 1 ? `La foto se ha reducido a ${c.width} × ${c.height} para que quepa en la memoria.` : "");
+    pinta();
+  }
+
+  // ---------- Dibujar en pantalla ----------
+  function pinta() {
+    const c = estado.actual;
+    vista.width = c.width; vista.height = c.height;
+    vista.getContext("2d").drawImage(c, 0, 0);
+    lienzo.style.setProperty("--ar", c.width / c.height);
+    const k = Math.min(1, 1024 / Math.max(c.width, c.height));
+    pincel.width = Math.max(1, Math.round(c.width * k)); pincel.height = Math.max(1, Math.round(c.height * k));
+    $("#medidas").textContent = `${c.width} × ${c.height} px`;
+    const cambiada = c !== estado.original;
+    $("#deshacer").disabled = !estado.historial.length;
+    $("#descargar").disabled = !cambiada;
+    $("#comparar").disabled = !cambiada;
+    if (!cambiada) compara(false);
+    if (!antes.hidden) pintaAntes();
+    paneles();
+  }
+
+  function pintaAntes() {
+    const o = estado.original;
+    antes.width = o.width; antes.height = o.height;
+    antes.getContext("2d").drawImage(o, 0, 0);
+  }
+
+  function compara(si) {
+    antes.hidden = $("#corte").hidden = !si;
+    $("#comparar").setAttribute("aria-pressed", si);
+    editor.classList.toggle("comparando", si);
+    if (si) { pintaAntes(); lienzo.style.setProperty("--corte", $("#corte").value + "%"); }
+  }
+
+  function guarda() {
+    estado.historial.push({ actual: estado.actual, recorte: estado.recorte, base: estado.base, relleno: estado.relleno });
+    let total = 0;
+    for (let i = estado.historial.length - 1; i >= 0; i--) {
+      total += estado.historial[i].actual.width * estado.historial[i].actual.height;
+      if (total > 48e6 && i < estado.historial.length - 1) { estado.historial.splice(0, i + 1); break; }
+    }
+  }
+
+  // ---------- Herramientas ----------
+  function paneles() {
+    const h = estado.herramienta, c = estado.actual;
+    for (const b of $$("[data-elige]")) b.setAttribute("aria-pressed", b.dataset.elige === h);
+    for (const p of $$("[data-panel]")) p.hidden = p.dataset.panel !== h;
+    for (const b of $$("[data-calidad]")) b.setAttribute("aria-pressed", (b.dataset.calidad === "si") === estado.calidad);
+    pincel.hidden = h !== "borrar" || !c;
+    if (!c) return;
+    $("#opciones-fondo").hidden = !estado.recorte;
+    $("#hacer-fondo").hidden = !!estado.recorte;
+    for (const b of $$("[data-relleno]")) b.setAttribute("aria-pressed", b.dataset.relleno === estado.relleno);
+    $("#elige-imagen").setAttribute("aria-pressed", estado.relleno === "imagen");
+    const px = c.width * c.height;
+    for (const b of $$("[data-escala]")) b.disabled = px * b.dataset.escala ** 2 > PIXELES_MAX;
+    const cabe = $$("[data-escala]").filter((b) => !b.disabled).map((b) => +b.dataset.escala);
+    if (cabe.length && !cabe.includes(estado.escala)) estado.escala = cabe[cabe.length - 1];
+    for (const b of $$("[data-escala]")) b.setAttribute("aria-pressed", !b.disabled && +b.dataset.escala === estado.escala);
+    $("#hacer-aumentar").disabled = !cabe.length;
+    $("#nota-aumentar").textContent = cabe.length
+      ? `Quedará en ${c.width * estado.escala} × ${c.height * estado.escala} px. ${px > 1e6 ? "Con una foto de este tamaño puede tardar varios minutos." : ""}`
+      : "Esta foto ya es grande: el resultado pasaría de 16 megapíxeles, el máximo que aguantan muchos móviles.";
+  }
+
+  let obrero = null;
+  function trabaja(datos, mover = []) {
+    obrero ||= new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    return new Promise((bien, mal) => {
+      cancelar = () => { obrero?.terminate(); obrero = null; mal(new Error("cancelado")); };
+      let inicio = 0;
+      obrero.onmessage = ({ data }) => {
+        if (data.tipo === "listo") return bien(data);
+        if (data.tipo === "error") { console.warn(data.detalle); obrero.terminate(); obrero = null; return mal(new Error(data.motivo)); }
+        const p = Math.round(data.valor * 100);
+        if (data.fase === "descarga") progreso(`Descargando la herramienta (${mb(data.extra)}, solo la primera vez): ${p} %`, data.valor);
+        else if (data.fase === "prepara") progreso("Preparando la herramienta…", null);
+        else {
+          inicio ||= performance.now();
+          const s = data.valor > 0.02 ? ((performance.now() - inicio) / data.valor) * (1 - data.valor) / 1000 : 0;
+          const falta = s > 90 ? `, quedan unos ${Math.round(s / 60)} min` : s > 5 ? `, quedan unos ${Math.round(s)} s` : "";
+          progreso(data.valor ? `Revelando: ${p} %${falta}` : "Revelando…", data.valor || null);
+        }
+      };
+      obrero.onerror = (e) => { e.preventDefault?.(); obrero?.terminate(); obrero = null; mal(new Error("red")); };
+      obrero.postMessage(datos, mover);
+    });
+  }
+  let cancelar = () => {};
+
+  function progreso(texto, valor) {
+    $("#estado").textContent = texto;
+    const b = $("#barra");
+    if (valor == null) b.removeAttribute("value"); else b.value = valor;
+  }
+
+  async function ejecuta(fn) {
+    if (estado.ocupado || !estado.actual) return;
+    estado.ocupado = true;
+    compara(false);
+    editor.dataset.fase = "revelando";
+    mensaje("");
+    progreso("Preparando la herramienta…", null);
+    try { await fn(); }
+    catch (e) {
+      const t = {
+        cancelado: "Cancelado. La foto sigue como estaba.",
+        red: "No se ha podido descargar la herramienta. Revisa tu conexión y vuelve a intentarlo.",
+        memoria: "A este dispositivo le falta memoria para esta foto. Cierra otras pestañas o prueba con una más pequeña.",
+        vacio: "No se distingue un protagonista en la foto. Funciona mejor si destaca sobre el fondo.",
+      };
+      if (!t[e.message]) console.error(e);
+      mensaje(t[e.message] || "Algo ha fallado. Vuelve a intentarlo.", e.message !== "cancelado");
+    }
+    estado.ocupado = false;
+    editor.dataset.fase = "foto";
+    pinta();
+  }
+
+  // Quitar el fondo
+  const quitaFondo = () => ejecuta(async () => {
+    const o = estado.actual, m = crea(1024, 1024), g = m.getContext("2d", { willReadFrequently: true });
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 1024, 1024);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(o, 0, 0, 1024, 1024);
+    const px = g.getImageData(0, 0, 1024, 1024).data;
+    const r = await trabaja({ tarea: "fondo", px }, [px.buffer]);
+    if (r.vacio) throw new Error("vacio");
+    const d = new ImageData(1024, 1024);
+    for (let i = 0; i < r.alfa.length; i++) d.data[i * 4 + 3] = r.alfa[i];
+    g.putImageData(d, 0, 0);
+    const rec = copia(o), h = rec.getContext("2d");
+    h.imageSmoothingQuality = "high";
+    h.globalCompositeOperation = "destination-in";
+    h.drawImage(m, 0, 0, rec.width, rec.height);
+    guarda();
+    Object.assign(estado, { recorte: rec, base: o, relleno: "transparente" });
+    componeFondo();
+  });
+
+  function componeFondo() {
+    const r = estado.recorte, W = r.width, H = r.height;
+    if (estado.relleno === "transparente") { estado.actual = r; return; }
+    const c = crea(W, H), g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    if (estado.relleno === "desenfocado") {
+      let k = crea(W, H); k.getContext("2d").drawImage(estado.base, 0, 0);
+      const pasos = [];
+      while (Math.max(k.width, k.height) > 40) {
+        const n = crea(Math.max(1, k.width >> 1), Math.max(1, k.height >> 1)), q = n.getContext("2d");
+        q.imageSmoothingQuality = "high"; q.drawImage(k, 0, 0, n.width, n.height);
+        pasos.push(k); k = n;
+      }
+      while (pasos.length) { const n = pasos.pop(), q = n.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(k, 0, 0, n.width, n.height); k = n; }
+      g.drawImage(k, 0, 0);
+    } else if (estado.relleno === "imagen" && estado.imagenFondo) {
+      const f = estado.imagenFondo, e = Math.max(W / f.width, H / f.height);
+      g.drawImage(f, (W - f.width * e) / 2, (H - f.height * e) / 2, f.width * e, f.height * e);
+    } else { g.fillStyle = estado.relleno === "color" ? $("#color").value : "#ffffff"; g.fillRect(0, 0, W, H); }
+    g.drawImage(r, 0, 0);
+    estado.actual = c;
+  }
+  const cambiaRelleno = (r) => { if (!estado.recorte || estado.ocupado) return; estado.relleno = r; componeFondo(); pinta(); };
+
+  // Borrar objetos: agrupa lo pintado en zonas y rellena cada una con su contexto.
+  const borraMarcado = () => {
+    const w = pincel.width, h = pincel.height;
+    const a = pincel.getContext("2d").getImageData(0, 0, w, h).data;
+    const G = 12, gw = Math.ceil(w / G), gh = Math.ceil(h / G), celda = new Uint8Array(gw * gh);
+    let hay = false;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 40) { celda[((y / G) | 0) * gw + ((x / G) | 0)] = 1; hay = true; }
+    if (!hay) return mensaje("Pinta primero sobre lo que quieres borrar.", true);
+    const grupos = [];
+    for (let i = 0; i < celda.length; i++) if (celda[i] === 1) {
+      const g = { x0: gw, y0: gh, x1: 0, y1: 0 }, cola = [i];
+      celda[i] = 2;
+      while (cola.length) {
+        const p = cola.pop(), cx = p % gw, cy = (p / gw) | 0;
+        g.x0 = Math.min(g.x0, cx); g.x1 = Math.max(g.x1, cx + 1); g.y0 = Math.min(g.y0, cy); g.y1 = Math.max(g.y1, cy + 1);
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const nx = cx + dx, ny = cy + dy, q = ny * gw + nx;
+          if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && celda[q] === 1) { celda[q] = 2; cola.push(q); }
+        }
+      }
+      grupos.push(g);
+    }
+    const marcas = copia(pincel);
+    ejecuta(async () => {
+      const c = estado.actual, W = c.width, H = c.height, e = W / w;
+      const lee = crea(512, 512).getContext("2d", { willReadFrequently: true });
+      lee.imageSmoothingQuality = "high";
+      const zonas = grupos.map((g) => {
+        const bw = (g.x1 - g.x0) * G * e, bh = (g.y1 - g.y0) * G * e;
+        const lado = Math.max(256, Math.max(bw, bh) * 2);
+        const sw = Math.min(W, lado), sh = Math.min(H, lado);
+        const sx = Math.min(W - sw, Math.max(0, (g.x0 * G * e + bw / 2) - sw / 2)), sy = Math.min(H - sh, Math.max(0, (g.y0 * G * e + bh / 2) - sh / 2));
+        lee.fillStyle = "#fff"; lee.fillRect(0, 0, 512, 512);
+        lee.drawImage(c, sx, sy, sw, sh, 0, 0, 512, 512);
+        const px = lee.getImageData(0, 0, 512, 512).data;
+        lee.clearRect(0, 0, 512, 512);
+        lee.drawImage(marcas, sx / e, sy / e, sw / e, sh / e, 0, 0, 512, 512);
+        const m = lee.getImageData(0, 0, 512, 512).data;
+        let b = new Uint8Array(512 * 512);
+        for (let i = 0; i < b.length; i++) b[i] = m[i * 4 + 3] > 40 ? 255 : 0;
+        b = filtra(b, 5, true);
+        return { sx, sy, sw, sh, px, mascara: b.map((v) => 255 - v), mezcla: filtra(filtra(b, 2, true), 2, false) };
+      });
+      const r = await trabaja({ tarea: "borrar", calidad: estado.calidad, zonas: zonas.map(({ px, mascara }) => ({ px, mascara })) });
+      const n = copia(c), g = n.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      r.salidas.forEach((s, i) => {
+        const z = zonas[i];
+        for (let k = 0; k < z.mezcla.length; k++) s[k * 4 + 3] = z.mezcla[k];
+        const p = crea(512, 512);
+        p.getContext("2d").putImageData(new ImageData(s, 512, 512), 0, 0);
+        g.globalCompositeOperation = "source-atop";
+        g.drawImage(p, z.sx, z.sy, z.sw, z.sh);
+      });
+      guarda();
+      Object.assign(estado, { actual: n, recorte: null, base: null });
+    });
+  };
+
+  // Ensancha (máximo) o suaviza (media) una máscara de 512 × 512, primero en horizontal y luego en vertical.
+  function filtra(b, r, maximo) {
+    const N = 512;
+    let o = b;
+    for (const [paso, salto] of [[1, N], [N, 1]]) {
+      const s = new Uint8Array(N * N);
+      for (let l = 0; l < N; l++) for (let i = 0; i < N; i++) {
+        let v = 0;
+        for (let k = -r; k <= r; k++) {
+          const q = o[l * salto + Math.min(N - 1, Math.max(0, i + k)) * paso];
+          v = maximo ? Math.max(v, q) : v + q;
+        }
+        s[l * salto + i * paso] = maximo ? v : v / (2 * r + 1);
+      }
+      o = s;
+    }
+    return o;
+  }
+
+  // Aumentar resolución
+  const aumenta = () => ejecuta(async () => {
+    const c = estado.actual, W = c.width, H = c.height, e = estado.escala;
+    const px = c.getContext("2d").getImageData(0, 0, W, H).data;
+    let transparente = false;
+    for (let i = 3; i < px.length; i += 4) if (px[i] < 255) { transparente = true; break; }
+    const r = await trabaja({ tarea: "aumentar", px, ancho: W, alto: H, escala: e }, [px.buffer]);
+    const n = crea(W * e, H * e), g = n.getContext("2d");
+    g.putImageData(new ImageData(r.px, W * e, H * e), 0, 0);
+    if (transparente) {
+      g.globalCompositeOperation = "destination-in";
+      g.imageSmoothingQuality = "high";
+      g.drawImage(c, 0, 0, W * e, H * e);
+    }
+    guarda();
+    Object.assign(estado, { actual: n, recorte: null, base: null });
+  });
+
+  // ---------- Pincel ----------
+  let ultimo = null;
+  const punto = (ev) => { const r = pincel.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * pincel.width, ((ev.clientY - r.top) / r.height) * pincel.height, pincel.width / r.width]; };
+  const traza = (ev) => {
+    const [x, y, k] = punto(ev), g = pincel.getContext("2d");
+    g.strokeStyle = "#ff4b2b"; g.lineCap = g.lineJoin = "round"; g.lineWidth = $("#grosor").value * k;
+    g.beginPath(); g.moveTo(...(ultimo || [x, y])); g.lineTo(x + 0.01, y); g.stroke();
+    ultimo = [x, y];
+  };
+  pincel.addEventListener("pointerdown", (ev) => { if (estado.ocupado) return; pincel.setPointerCapture(ev.pointerId); ultimo = null; traza(ev); mensaje(""); });
+  pincel.addEventListener("pointermove", (ev) => {
+    const r = lienzo.getBoundingClientRect(), a = $("#aro");
+    a.style.cssText = `width:${$("#grosor").value}px;height:${$("#grosor").value}px;left:${ev.clientX - r.left}px;top:${ev.clientY - r.top}px`;
+    if (ultimo && ev.buttons) for (const e of ev.getCoalescedEvents?.() || [ev]) traza(e);
+  });
+  for (const t of ["pointerup", "pointercancel"]) pincel.addEventListener(t, () => (ultimo = null));
+
+  // ---------- Botones ----------
+  const entrada = $("#archivo");
+  $$("[data-abrir]").forEach((b) => b.addEventListener("click", () => entrada.click()));
+  entrada.addEventListener("change", () => { if (entrada.files[0]) abre(entrada.files[0], entrada.files[0].name); entrada.value = ""; });
+  $$("[data-prueba]").forEach((b) => b.addEventListener("click", async () => {
+    try { abre(await (await fetch(b.dataset.prueba)).blob(), b.dataset.nombre); } catch { mensaje("No se ha podido abrir la foto de prueba.", true); }
+  }));
+  for (const t of ["dragenter", "dragover"]) editor.addEventListener(t, (e) => { e.preventDefault(); editor.classList.add("encima"); });
+  for (const t of ["dragleave", "drop"]) editor.addEventListener(t, (e) => { e.preventDefault(); if (t === "drop" || !editor.contains(e.relatedTarget)) editor.classList.remove("encima"); });
+  editor.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) abre(f, f.name); });
+  addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) abre(f, "foto"); });
+
+  $$("[data-elige]").forEach((b) => b.addEventListener("click", () => { if (estado.ocupado) return; estado.herramienta = b.dataset.elige; mensaje(""); compara(false); paneles(); }));
+  $("#hacer-fondo").addEventListener("click", quitaFondo);
+  $("#hacer-borrar").addEventListener("click", borraMarcado);
+  $("#hacer-aumentar").addEventListener("click", aumenta);
+  $("#limpiar").addEventListener("click", () => pincel.getContext("2d").clearRect(0, 0, pincel.width, pincel.height));
+  $$("[data-escala]").forEach((b) => b.addEventListener("click", () => { estado.escala = +b.dataset.escala; paneles(); }));
+  $$("[data-calidad]").forEach((b) => b.addEventListener("click", () => { estado.calidad = b.dataset.calidad === "si"; paneles(); }));
+  $$("[data-relleno]").forEach((b) => b.addEventListener("click", () => cambiaRelleno(b.dataset.relleno)));
+  $("#color").addEventListener("input", () => cambiaRelleno("color"));
+  $("#elige-imagen").addEventListener("click", () => $("#archivo-fondo").click());
+  $("#archivo-fondo").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try { estado.imagenFondo = await createImageBitmap(f); cambiaRelleno("imagen"); } catch { mensaje("No se puede abrir este archivo. Usa una foto en JPG, PNG o WebP.", true); }
+  });
+  $("#cancelar").addEventListener("click", () => cancelar());
+  $("#deshacer").addEventListener("click", () => { if (estado.ocupado || !estado.historial.length) return; Object.assign(estado, estado.historial.pop()); mensaje(""); pinta(); });
+  $("#comparar").addEventListener("click", () => compara(antes.hidden));
+  $("#corte").addEventListener("input", (e) => lienzo.style.setProperty("--corte", e.target.value + "%"));
+  $("#descargar").addEventListener("click", () => {
+    const jpg = $("#formato").value === "jpg";
+    let c = estado.actual;
+    if (jpg) { const j = crea(c.width, c.height), g = j.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, j.width, j.height); g.drawImage(c, 0, 0); c = j; }
+    c.toBlob((b) => {
+      if (!b) return mensaje("No se ha podido guardar la foto. Prueba en JPG.", true);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = `${estado.nombre}-cuarto-oscuro.${jpg ? "jpg" : "png"}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }, jpg ? "image/jpeg" : "image/png", 0.93);
+  });
+
+  for (const e of $$("[data-peso]")) e.textContent = mb(MODELOS[e.dataset.peso].bytes);
+  paneles();
+}

@@ -1,0 +1,123 @@
+@font-face{font-family:Familjen;src:url(/fuentes/familjen.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--fondo:#191112;--mesa:#0f0a0b;--panel:#261a1b;--linea:#4a3335;--texto:#f6ece7;--suave:#c9b3ad;--luz:#ff5a3c;--tinta:#1c0b07;--r:10px;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fondo);color:var(--texto);font:400 1.0625rem/1.6 Familjen,system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.2em}
+a:hover{color:var(--luz)}
+:focus-visible{outline:3px solid var(--luz);outline-offset:3px}
+.ancho{width:min(1180px,100% - 2.5rem);margin-inline:auto}
+.cabecera{display:flex;flex-wrap:wrap;gap:.4rem 1.75rem;align-items:center;padding:1.1rem 0}
+.marca{font-weight:700;font-size:1.25rem;text-decoration:none;margin-right:auto;display:flex;gap:.6rem;align-items:center}
+.marca::before{content:"";width:.8rem;height:.8rem;border-radius:50%;background:var(--luz);box-shadow:0 0 18px 3px #ff5a3c88}
+nav{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem}
+nav a{text-decoration:none;color:var(--suave);padding:.35rem 0}
+nav a[aria-current]{color:var(--texto);box-shadow:inset 0 -2px var(--luz)}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0;font-weight:600}
+h1{font-size:clamp(2.1rem,5.2vw,3.6rem);letter-spacing:-.025em;max-width:24ch}
+h2{font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.015em}
+h3{font-size:1.15rem}
+p{margin:0;max-width:62ch}
+.entrada{padding:1.75rem 0 1.75rem;display:grid;gap:.9rem}
+.entrada p{color:var(--suave);font-size:1.15rem;max-width:54ch}
+
+button,.boton,select{font:inherit;color:var(--texto);background:transparent;border:1px solid var(--linea);border-radius:var(--r);padding:.6rem 1rem;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--suave)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed=true]{background:var(--texto);color:var(--tinta);border-color:var(--texto)}
+.principal{background:var(--luz);color:var(--tinta);border-color:var(--luz);font-weight:700}
+.principal:hover:not(:disabled){background:#ff7a60;border-color:#ff7a60}
+select{background:var(--panel)}
+
+#editor{display:grid;grid-template-columns:minmax(0,1fr) 330px;background:var(--panel);border:1px solid var(--linea);border-radius:16px;overflow:hidden}
+#editor.encima{outline:3px dashed var(--luz);outline-offset:-10px}
+.mesa{background:var(--mesa);display:grid;place-items:center;padding:1.25rem;min-height:min(560px,66vh);position:relative}
+.vacio{display:grid;justify-items:center;gap:1rem;text-align:center;padding:1rem}
+.vacio strong{font-size:1.5rem;line-height:1.2;font-weight:600}
+.vacio p{color:var(--suave)}
+.pruebas{display:flex;gap:.6rem;justify-content:center;margin-top:.75rem}
+.pruebas button{padding:0;border:0;overflow:hidden;line-height:0;width:min(92px,27vw);height:68px}
+.pruebas img{width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.pruebas button:hover img{transform:scale(1.07)}
+#lienzo{position:relative;width:min(100%,calc(64vh*var(--ar,1.5)));aspect-ratio:var(--ar,1.5);background:repeating-conic-gradient(#d9d2ce 0 25%,#fff 0 50%) 0 0/22px 22px;overflow:hidden}
+#lienzo canvas{position:absolute;inset:0;width:100%;height:100%}
+#antes{clip-path:inset(0 calc(100% - var(--corte,50%)) 0 0)}
+#pincel{touch-action:none;cursor:none;opacity:.6}
+#aro{position:absolute;border:2px solid #fff;outline:1px solid #000;border-radius:50%;translate:-50% -50%;pointer-events:none;opacity:0}
+#pincel:hover~#aro{opacity:1}
+#corte{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;appearance:none;background:none;cursor:ew-resize}
+#corte::-webkit-slider-thumb{appearance:none;width:3px;height:200vh;background:var(--luz)}
+#corte::-moz-range-thumb{width:3px;height:200vh;background:var(--luz);border:0;border-radius:0}
+.comparando #lienzo::before,.comparando #lienzo::after{position:absolute;z-index:2;top:.6rem;background:#000b;color:#fff;padding:.15rem .6rem;border-radius:6px;font-size:.9rem;pointer-events:none}
+.comparando #lienzo::before{content:"Antes";left:.6rem}
+.comparando #lienzo::after{content:"Después";right:.6rem}
+#medidas{position:absolute;left:1.25rem;bottom:.1rem;font-size:.85rem;color:var(--suave);font-variant-numeric:tabular-nums}
+
+/* El revelado: la foto se tiñe con la luz roja de laboratorio mientras trabaja la IA. */
+.bano{position:absolute;inset:0;background:#d3200c;mix-blend-mode:multiply;opacity:0;transition:opacity .5s;pointer-events:none}
+[data-fase=revelando] .bano{opacity:1;animation:luz 2.8s ease-in-out infinite alternate}
+@keyframes luz{to{background:#ff6a45}}
+
+.mandos{padding:1.25rem;display:flex;flex-direction:column;gap:1.1rem;border-left:1px solid var(--linea)}
+.pestanas{display:grid;gap:.4rem}
+.pestanas button{text-align:left}
+.panel{display:grid;gap:.8rem}
+.panel p,.nota{color:var(--suave);font-size:.98rem;line-height:1.45}
+.fila{display:flex;flex-wrap:wrap;gap:.5rem}
+.fila>*{flex:1 1 auto}
+label.campo{display:grid;gap:.35rem}
+input[type=range].tira{width:100%;accent-color:var(--luz);height:32px}
+input[type=color]{width:52px;flex:0 0 52px;height:44px;padding:3px;border:1px solid var(--linea);border-radius:var(--r);background:none;cursor:pointer}
+.salida{margin-top:auto;display:grid;gap:.5rem;border-top:1px solid var(--linea);padding-top:1.1rem}
+progress{width:100%;height:8px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:var(--mesa);accent-color:var(--luz)}
+progress::-webkit-progress-bar{background:var(--mesa)}
+progress::-webkit-progress-value{background:var(--luz)}
+progress::-moz-progress-bar{background:var(--luz)}
+#mensaje:empty{display:none}
+#mensaje{color:var(--suave)}
+#mensaje.error{color:#ffb3a2}
+[data-fase=vacio] :is(.con-foto,.trabajando),[data-fase=foto] :is(.sin-foto,.trabajando),[data-fase=revelando] :is(.sin-foto,.panel,.salida){display:none!important}
+[data-fase=revelando] .pestanas button{pointer-events:none;opacity:.5}
+[data-fase=revelando] #pincel{pointer-events:none}
+
+section{padding:3.75rem 0 0}
+section>h2{margin-bottom:1.4rem}
+.ejemplos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1.5rem}
+figure{margin:0;display:grid;gap:.6rem}
+.pareja{display:grid;gap:3px;border-radius:var(--r);overflow:hidden}
+.pareja img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}
+.pareja img.recorte{background:repeating-conic-gradient(#d9d2ce 0 25%,#fff 0 50%) 0 0/18px 18px}
+figcaption{color:var(--suave)}
+figcaption a{color:var(--texto);font-weight:600}
+.pasos{margin:0;padding-left:1.4rem;display:grid;gap:.7rem;max-width:62ch}
+.pasos li::marker{color:var(--luz);font-weight:700}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:2.5rem 4rem}
+.dos h2{margin-bottom:1rem}
+.lista{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;max-width:62ch}
+details{border-top:1px solid var(--linea);max-width:760px}
+details:last-of-type{border-bottom:1px solid var(--linea)}
+summary{cursor:pointer;padding:.95rem 0;font-weight:600}
+details p{padding:0 0 1.1rem;color:var(--suave)}
+.texto{display:grid;gap:1.1rem;padding-top:1rem}
+.texto h2{margin-top:1.6rem;font-size:1.5rem}
+footer{margin-top:5rem;border-top:1px solid var(--linea);padding:1.75rem 0 2.5rem;color:var(--suave)}
+footer .ancho{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem}
+footer .ancho>:first-child{margin-right:auto}
+
+@media(max-width:860px){
+  #editor{grid-template-columns:minmax(0,1fr)}
+  .mandos{border-left:0;border-top:1px solid var(--linea)}
+  .mesa{min-height:300px;padding:.75rem .75rem 1.75rem}
+  #medidas{left:.75rem}
+  #lienzo{width:min(100%,calc(52vh*var(--ar,1.5)))}
+  .pestanas{grid-template-columns:repeat(3,1fr)}
+  .pestanas button{text-align:center;padding:.5rem .3rem;font-size:.95rem;line-height:1.2}
+  .entrada{padding-top:.75rem}
+}
+@media(max-width:560px){nav{width:100%;justify-content:space-between;gap:.2rem .8rem;font-size:.98rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+[data-fase=vacio] #lienzo,[data-fase=vacio] #medidas{display:none}
+.panel-t{display:grid;gap:.8rem}
+.tactil{display:none}
+@media(pointer:coarse){.raton{display:none}.tactil{display:inline}}
