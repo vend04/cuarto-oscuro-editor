@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>テキストからAI画像を無料で作成 | Cuarto oscuro</title>
+<meta name="description" content="思い描いたものを書くだけで、AIが画像を作成します。無料、登録不要、透かしなし。">
+<meta property="og:title" content="テキストからAI画像を無料で作成 | Cuarto oscuro">
+<meta property="og:description" content="思い描いたものを書くだけで、AIが画像を作成します。無料、登録不要、透かしなし。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/ja/crear-imagen/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/ja/crear-imagen/">
+<meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
+<meta name="theme-color" content="#191112">
+<link rel="alternate" hreflang="es" href="https://cuarto-oscuro-editor.vercel.app/crear-imagen/">
+<link rel="alternate" hreflang="en" href="https://cuarto-oscuro-editor.vercel.app/en/crear-imagen/">
+<link rel="alternate" hreflang="ja" href="https://cuarto-oscuro-editor.vercel.app/ja/crear-imagen/">
+<link rel="alternate" hreflang="x-default" href="https://cuarto-oscuro-editor.vercel.app/crear-imagen/">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"oscuro"}catch(e){}</script>
+<script type="module" src="/js/crear.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/ja/">Cuarto oscuro</a><nav aria-label="メイン"><a href="/ja/">エディター</a><a href="/ja/crear-imagen/" aria-current="page">画像を作成</a><a href="/ja/quitar-fondo/">背景を削除</a><a href="/ja/borrar-objetos/">不要物を消す</a></nav><button type="button" id="tema" aria-label="ライトモードとダークモードを切り替える" aria-pressed="false"></button></header>
+<main class="ancho">
+<div class="entrada"><h1>AIで画像を作成</h1><p>思い描いたものを書くと、AIが画像にします。</p></div>
+<div id="gif">
+  <label class="campo">何を見たいですか？<textarea id="texto" rows="3" maxlength="800" placeholder="夜明けの霧がかった海岸に立つ灯台"></textarea></label>
+  <button type="button" class="mejora" id="mejora">指示文を整える</button>
+  <div class="ideas"><button type="button" data-idea="夜明けの霧がかった海岸に立つ灯台">夜明けの霧がかった海岸に立つ灯台</button><button type="button" data-idea="居心地のよい図書室で本を読むキツネ">居心地のよい図書室で本を読むキツネ</button><button type="button" data-idea="ピンクの雲に浮かぶ街">ピンクの雲に浮かぶ街</button><button type="button" data-idea="雨の窓辺にある朝食のテーブル">雨の窓辺にある朝食のテーブル</button></div>
+  <div class="dos junto"><div><p>スタイル</p><div class="fila"><button type="button" data-estilo-op="">自由入力</button><button type="button" data-estilo-op="photorealistic photograph">写真</button><button type="button" data-estilo-op="anime illustration">アニメ</button><button type="button" data-estilo-op="watercolor painting">水彩</button><button type="button" data-estilo-op="3D render">3D</button><button type="button" data-estilo-op="cinematic film still">映画風</button><button type="button" data-estilo-op="pixel art">ドット絵</button></div></div>
+  <div><p>比率</p><div class="fila"><button type="button" data-forma="1:1">1:1</button><button type="button" data-forma="4:5">4:5</button><button type="button" data-forma="9:16">9:16</button><button type="button" data-forma="16:9">16:9</button><button type="button" data-forma="3:2">3:2</button></div></div></div>
+  <div class="fila"><button class="principal" type="button" id="generar" style="flex:0 1 auto">画像を作成</button></div>
+  <progress id="espera" hidden aria-label="画像を作成中"></progress>
+  <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> 画像を作成するため、テキストはCloudflareに送信されます。 <a href="/usos-prohibidos/">禁止事項</a></p>
+  <div id="creadas" class="grupo" hidden></div>
+</div>
+<section><h2>きれいに仕上げるコツ</h2><ul class="lista"><li>何が、どこに、どんな光で、どんなスタイルで写っているかを書きましょう。</li><li>画像内の文字は崩れやすいので、あとから追加してください。</li></ul></section>
+<section><h2>よくある質問</h2><details><summary>何枚まで作成できますか？</summary><p>サイトの無料枠が残っている間、「AIで編集」と合わせて1人1日10枚までです。</p></details><details><summary>作成できないものはありますか？</summary><p>はい。裸や性的な内容、暴力的な内容、人を辱める内容はブロックされます。</p></details><details><summary>自由に使えますか？</summary><p>はい。ただし、人をだましたり傷つけたりする使い方はできません。AIで作成したことを伝えるのがおすすめです。</p></details></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/privacidad/">プライバシー（スペイン語）</a><a href="/usos-prohibidos/">禁止事項（スペイン語）</a><span class="idiomas"><a href="/crear-imagen/" lang="es" hreflang="es">Español</a> <a href="/en/crear-imagen/" lang="en" hreflang="en">English</a> <b lang="ja">日本語</b></span><span data-contacto hidden></span></div></footer>
+</body>
+</html>

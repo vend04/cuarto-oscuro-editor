@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI photo editor, free with no sign-up | Cuarto oscuro</title>
+<meta name="description" content="Edit photos by typing, remove backgrounds, erase objects, sharpen and restore with AI. Free, no sign-up and no watermarks.">
+<meta property="og:title" content="AI photo editor, free with no sign-up | Cuarto oscuro">
+<meta property="og:description" content="Edit photos by typing, remove backgrounds, erase objects, sharpen and restore with AI. Free, no sign-up and no watermarks.">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/en/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/en/">
+<meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
+<meta name="theme-color" content="#191112">
+<link rel="alternate" hreflang="es" href="https://cuarto-oscuro-editor.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://cuarto-oscuro-editor.vercel.app/en/">
+<link rel="alternate" hreflang="ja" href="https://cuarto-oscuro-editor.vercel.app/ja/">
+<link rel="alternate" hreflang="x-default" href="https://cuarto-oscuro-editor.vercel.app/">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"oscuro"}catch(e){}</script>
+<script type="module" src="/js/editor.js"></script>
+
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/en/">Cuarto oscuro</a><nav aria-label="Main"><a href="/en/" aria-current="page">Editor</a><a href="/en/crear-imagen/">Create image</a><a href="/en/quitar-fondo/">Remove background</a><a href="/en/borrar-objetos/">Erase objects</a></nav><button type="button" id="tema" aria-label="Switch between light and dark mode" aria-pressed="false"></button></header>
+<main class="ancho">
+<div class="portada"><div class="entrada"><h1>Free online AI photo editor</h1><p>Type the change you want, remove backgrounds, erase objects, sharpen or restore. No sign-up and no watermarks.</p><p><a class="boton principal" href="#editor">Edit a photo for free</a></p></div>
+<figure><div class="pareja"><img src="/fotos/ia-persona.webp" alt="A man in a T-shirt" loading="lazy" width="600" height="400"><img src="/fotos/ia-retrato.webp" alt="The same man in a studio portrait" loading="lazy" width="600" height="400"></div><figcaption>Person created with AI.</figcaption></figure></div>
+
+<div id="editor" data-herramienta="ia" data-fase="vacio">
+  <div class="pestanas" role="group" aria-label="Tools">
+    <button type="button" data-elige="ia" aria-pressed="true">Edit with AI</button>
+      <button type="button" data-elige="fondo" aria-pressed="false">Remove background</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">Erase</button>
+      <button type="button" data-elige="mejorar" aria-pressed="false">Enhance</button>
+      <button type="button" data-elige="enfocar" aria-pressed="false">Sharpen</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">Upscale</button>
+      <button type="button" data-elige="colorear" aria-pressed="false">Colorize</button>
+      <button type="button" data-elige="restaurar" aria-pressed="false">Restore</button>
+      <button type="button" data-elige="estilos" aria-pressed="false">Styles</button>
+      <button type="button" data-elige="ampliar" aria-pressed="false">Expand</button>
+  </div>
+  <div class="mesa">
+    <div class="vacio sin-foto">
+      <strong><span class="raton">Drop your photo here</span><span class="tactil">Choose a photo</span></strong>
+      <button class="principal" type="button" data-abrir>Choose photo</button>
+      <p>JPG, PNG or WebP, up to 20 MB.</p>
+      <div><p>Don't have one handy? Try one of these:</p>
+      <div class="pruebas">
+        <button type="button" data-prueba="/fotos/cafe.jpg" data-nombre="cafe"><img src="/fotos/cafe.jpg" alt="Use the photo of a cup of coffee" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/gato.jpg" data-nombre="gato"><img src="/fotos/gato.jpg" alt="Use the photo of a cat" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/cohete.jpg" data-nombre="cohete"><img src="/fotos/cohete.jpg" alt="Use the photo of a rocket" width="92" height="68"></button>
+      </div></div>
+    </div>
+    <div id="lienzo" class="con-foto-lienzo">
+      <canvas id="vista" role="img" aria-label="Your photo"></canvas>
+      <canvas id="antes" hidden></canvas>
+      <canvas id="pincel" hidden aria-label="Paint over what you want to erase"></canvas>
+      <div id="aro"></div>
+      <div class="bano"></div>
+      <input id="corte" type="range" min="0" max="100" value="50" aria-label="Compare before and after" hidden>
+    </div>
+    <span id="medidas"></span>
+  </div>
+  <div class="mandos">
+    <p class="nota sin-foto">Choose a photo to start. You can use several tools on the same one.</p>
+    <p class="nota sin-foto">Only “Edit with AI” sends your photo to an outside service. The other tools work on your device.</p>
+    <div class="panel con-foto" data-panel="ia" hidden>
+      <div class="fila"><button type="button" data-modo-op="editar">Free text</button><button type="button" data-modo-op="peinado">Hairstyle</button><button type="button" data-modo-op="ropa">Clothes</button><button type="button" data-modo-op="retrato">Portrait</button><button type="button" data-modo-op="boda">Wedding</button></div>
+      <div class="campo-ia"><label class="campo">Type what you want to change<textarea id="texto-ia" rows="3" maxlength="2000"></textarea></label><button type="button" class="mejora" id="mejora-ia">Improve prompt</button></div>
+      <div class="ideas" data-ideas="editar" data-ayuda="Describe the change. For example: make the background a beach at sunset" hidden><button type="button" data-idea="Change the background to a beach at sunset">Change the background to a beach at sunset</button><button type="button" data-idea="Make it snow">Make it snow</button><button type="button" data-idea="Turn the photo into a watercolor">Turn the photo into a watercolor</button><button type="button" data-idea="Change the hair color to copper">Change the hair color to copper</button><button type="button" data-idea="Make it night, with neon lights">Make it night, with neon lights</button></div>
+      <div class="ideas" data-ideas="peinado" data-ayuda="Describe the hairstyle. For example: short bob with bangs" hidden><button type="button" data-idea="Short bob with bangs">Short bob with bangs</button><button type="button" data-idea="Long wavy hair">Long wavy hair</button><button type="button" data-idea="Curly hair with volume">Curly hair with volume</button><button type="button" data-idea="Short fade on the sides">Short fade on the sides</button><button type="button" data-idea="Long braids">Long braids</button><button type="button" data-idea="Platinum blonde, same cut">Platinum blonde, same cut</button></div>
+      <div class="ideas" data-ideas="ropa" data-ayuda="Describe the clothes. For example: denim jacket and white T-shirt" hidden><button type="button" data-idea="Navy suit with a white shirt">Navy suit with a white shirt</button><button type="button" data-idea="Denim jacket and white T-shirt">Denim jacket and white T-shirt</button><button type="button" data-idea="Beige knitted sweater">Beige knitted sweater</button><button type="button" data-idea="Long black coat and scarf">Long black coat and scarf</button><button type="button" data-idea="Long elegant green dress">Long elegant green dress</button></div>
+      <div class="ideas" data-ideas="retrato" data-ayuda="Describe the style. For example: dark suit and gray background" hidden><button type="button" data-idea="Dark suit and gray studio background">Dark suit and gray studio background</button><button type="button" data-idea="White shirt and blurred office">White shirt and blurred office</button><button type="button" data-idea="Beige blazer and light background">Beige blazer and light background</button><button type="button" data-idea="Black and white, dark background">Black and white, dark background</button></div>
+      <div class="ideas" data-ideas="boda" data-ayuda="Describe the wedding. For example: in a garden with white flowers" hidden><button type="button" data-idea="In a garden with white flowers">In a garden with white flowers</button><button type="button" data-idea="On the beach at sunset">On the beach at sunset</button><button type="button" data-idea="In an old church with candles">In an old church with candles</button><button type="button" data-idea="In a forest with hanging lights">In a forest with hanging lights</button></div>
+      <div id="extras" class="panel"><div id="lista-extras" class="fila"></div><button type="button" id="anade-extra">Add another photo</button><input type="file" id="archivo-extra" accept="image/*" hidden></div>
+      <button class="principal" type="button" id="hacer-ia">Generate</button>
+      <p><span id="quedan"></span> This tool sends the photo to Cloudflare to edit it. Use your own photos or ones you have permission for. <a href="/usos-prohibidos/">Prohibited uses</a></p>
+    </div>
+    <div class="panel con-foto" data-panel="fondo" hidden>
+      <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Remove the background</button></div>
+      <div id="opciones-fondo" class="panel" hidden>
+        <p>Choose what goes behind:</p>
+        <div class="fila">
+          <button type="button" data-relleno="transparente">Transparent</button>
+          <button type="button" data-relleno="blanco">White</button>
+          <button type="button" data-relleno="desenfocado">Blurred</button>
+          <button type="button" id="elige-imagen" data-imagen>Another photo</button>
+          <button type="button" data-relleno="color">Color</button>
+          <input type="color" id="color" value="#ffb199" aria-label="Background color">
+        </div>
+        <input type="file" id="archivo-fondo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="panel con-foto" data-panel="borrar" hidden>
+      <p>Paint over what you don't want, slightly past its edge.</p>
+      <label class="campo">Brush size<input class="tira" id="grosor" type="range" min="8" max="110" value="36"></label>
+      <div class="fila">
+        <button type="button" data-calidad="no">Fast</button>
+        <button type="button" data-calidad="si">Best quality</button>
+      </div>
+      <p>“Best quality” loads <span data-peso="borrarCalidad"></span> the first time.</p>
+      <button class="principal" type="button" id="hacer-borrar">Erase painted area</button>
+      <button type="button" id="limpiar">Clear the paint</button>
+    </div>
+    <div class="panel con-foto" data-panel="aumentar" hidden>
+      <div class="fila">
+        <button type="button" data-escala="2">2x</button>
+        <button type="button" data-escala="4">4x</button>
+      </div>
+      <p id="nota-aumentar"></p>
+      <button class="principal" type="button" id="hacer-aumentar">Increase resolution</button>
+    </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> Balance the light automatically</label>
+        <label class="campo">Light<input class="tira" id="a-luz" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Contrast<input class="tira" id="a-contraste" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Color<input class="tira" id="a-color" type="range" min="-70" max="70" value="0"></label>
+        <label class="campo">Sharpness<input class="tira" id="a-nitidez" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">Apply</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>How blurry is it?</p>
+      <div class="fila"><button type="button" data-fuerza-op="normal">A little</button><button type="button" data-fuerza-op="mucho">A lot</button></div>
+      <button class="principal" type="button" id="hacer-enfocar">Sharpen the photo</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>Adds color to black and white photos. The first time it loads about <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">Add color</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>Cleans, sharpens and brings back the contrast of an old photo.</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> Add color too</label>
+      <button class="principal" type="button" id="hacer-restaurar">Restore the photo</button>
+      <p>For scratches and stains, use “Erase” afterwards.</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      <div class="fila"><button type="button" data-estilo-op="anime">Anime</button><button type="button" data-estilo-op="lapiz">Pencil</button><button type="button" data-estilo-op="colores">Colored pencils</button><button type="button" data-estilo-op="comic">Comic</button><button type="button" data-estilo-op="videojuego">Video game</button></div>
+      <button class="principal" type="button" id="hacer-estilo">Apply the style</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>New format:</p>
+      <div class="fila"><button type="button" data-formato-op="1:1">1:1</button><button type="button" data-formato-op="4:5">4:5</button><button type="button" data-formato-op="9:16">9:16</button><button type="button" data-formato-op="16:9">16:9</button><button type="button" data-formato-op="3:2">3:2</button></div>
+      <p>Fill the edges with:</p>
+      <div class="fila"><button type="button" data-borde-op="ia">IA</button><button type="button" data-borde-op="desenfocado">Blurred photo</button></div>
+      <button class="principal" type="button" id="hacer-ampliar">Expand the photo</button>
+    </div>
+    <div class="trabajando panel-t">
+      <p id="estado" role="status"></p>
+      <progress id="barra" max="1" aria-labelledby="estado"></progress>
+      <button type="button" id="cancelar">Cancel</button>
+    </div>
+    <p id="mensaje" role="status"></p>
+    <div class="salida con-foto">
+      <div class="fila">
+        <button type="button" id="comparar" aria-pressed="false" disabled>Before and after</button>
+        <button type="button" id="deshacer" disabled>Undo</button>
+      </div>
+      <div class="fila">
+        <select id="formato" aria-label="Download format"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <button class="principal" type="button" id="descargar" disabled>Download</button>
+      </div>
+      <button type="button" data-abrir>Open another photo</button>
+    </div>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+  </div>
+</div>
+<noscript><p class="nota">The editor needs JavaScript. Turn it on in your browser to use it.</p></noscript>
+<section><h2>Why use Cuarto oscuro</h2><div class="tres"><div><h3>Free, no sign-up</h3><p>Open it, edit and download. No account, no card and no watermark.</p></div><div><h3>Your photos stay on your device</h3><p>Most tools run inside your browser. Only the “Edit with AI” ones send the photo, and we tell you first.</p></div><div><h3>Everything in one place</h3><p>Remove the background, sharpen and restyle the same photo without opening it again.</p></div></div></section>
+<section><h2>How to edit a photo</h2><ol class="pasos"><li>Choose a photo from your phone or computer.</li><li>Type what you want to change or pick a tool.</li><li>Compare before and after, then download it.</li></ol></section>
+
+<section><h2>Frequently asked questions</h2><details><summary>Is it really free?</summary><p>Yes. The tools that run on your device have no limit. “Edit with AI” and “Create image” allow up to 10 images a day per person, while the site has free quota left.</p></details><details><summary>Where do my photos go?</summary><p>With most tools, nowhere: they work in your browser. “Edit with AI” sends a reduced photo to Cloudflare, which returns the result. We don't keep any of them.</p></details><details><summary>Does it work on phones?</summary><p>Yes, on recent phones and tablets. Older ones can be slow or run out of memory with large photos.</p></details><details><summary>Why do some tools take a while the first time?</summary><p>Because your browser loads the tool: 46 MB to remove backgrounds, 62 MB to expand edges and 78 MB to colorize. You don't install anything, and it's much faster afterwards.</p></details><details><summary>Can I use the photos to sell things?</summary><p>Yes, if the original photo is yours or you have permission to use it.</p></details></section>
+<section class="cierre"><h2>Better photos with less effort</h2><a class="boton principal" href="#editor">Start now</a></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/privacidad/">Privacy (in Spanish)</a><a href="/usos-prohibidos/">Prohibited uses (in Spanish)</a><span class="idiomas"><a href="/" lang="es" hreflang="es">Español</a> <b lang="en">English</b> <a href="/ja/" lang="ja" hreflang="ja">日本語</a></span><span data-contacto hidden></span></div></footer>
+</body>
+</html>

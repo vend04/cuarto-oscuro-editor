@@ -1,11 +1,11 @@
 @font-face{font-family:Familjen;src:url(/fuentes/familjen.woff2) format("woff2");font-weight:400 700;font-display:swap}
-:root{--fondo:#191112;--mesa:#0f0a0b;--panel:#261a1b;--linea:#4a3335;--texto:#f6ece7;--suave:#c9b3ad;--luz:#ff5a3c;--tinta:#1c0b07;--r:10px;color-scheme:dark}
+:root{--fondo:#191112;--mesa:#0f0a0b;--panel:#261a1b;--linea:#4a3335;--texto:#f6ece7;--suave:#c9b3ad;--luz:#ff5a3c;--enlace:#ff7a60;--fallo:#ffb3a2;--tinta:#1c0b07;--r:10px;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--fondo);color:var(--texto);font:400 1.0625rem/1.6 Familjen,system-ui,sans-serif}
 a{color:inherit;text-underline-offset:.2em}
-a:hover{color:var(--luz)}
+a:hover{color:var(--enlace)}
 :focus-visible{outline:3px solid var(--luz);outline-offset:3px}
 .ancho{width:min(1180px,100% - 2.5rem);margin-inline:auto}
 .cabecera{display:flex;flex-wrap:wrap;gap:.4rem 1.75rem;align-items:center;padding:1.1rem 0}
@@ -25,7 +25,7 @@ p{margin:0;max-width:62ch}
 button,.boton,select{font:inherit;color:var(--texto);background:transparent;border:1px solid var(--linea);border-radius:var(--r);padding:.6rem 1rem;min-height:44px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--suave)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button[aria-pressed=true]{background:var(--texto);color:var(--tinta);border-color:var(--texto)}
+button[aria-pressed=true]{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
 .principal{background:var(--luz);color:var(--tinta);border-color:var(--luz);font-weight:700}
 .principal:hover:not(:disabled){background:#ff7a60;border-color:#ff7a60}
 select{background:var(--panel)}
@@ -75,7 +75,7 @@ progress::-webkit-progress-value{background:var(--luz)}
 progress::-moz-progress-bar{background:var(--luz)}
 #mensaje:empty{display:none}
 #mensaje{color:var(--suave)}
-#mensaje.error{color:#ffb3a2}
+#mensaje.error{color:var(--fallo)}
 [data-fase=vacio] :is(.con-foto,.trabajando),[data-fase=foto] :is(.sin-foto,.trabajando),[data-fase=revelando] :is(.sin-foto,.panel,.salida){display:none!important}
 [data-fase=revelando] .pestanas button{pointer-events:none;opacity:.5}
 [data-fase=revelando] #pincel{pointer-events:none}
@@ -90,7 +90,7 @@ figure{margin:0;display:grid;gap:.6rem}
 figcaption{color:var(--suave)}
 figcaption a{color:var(--texto);font-weight:600}
 .pasos{margin:0;padding-left:1.4rem;display:grid;gap:.7rem;max-width:62ch}
-.pasos li::marker{color:var(--luz);font-weight:700}
+.pasos li::marker{color:var(--enlace);font-weight:700}
 .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:2.5rem 4rem}
 .dos h2{margin-bottom:1rem}
 .lista{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;max-width:62ch}
@@ -148,7 +148,7 @@ footer .ancho>:first-child{margin-right:auto}
 .pestanas{grid-template-columns:repeat(5,1fr)}
 @media(max-width:1000px){.pestanas{grid-template-columns:repeat(3,1fr)}.pestanas button:first-child{grid-column:1/-1}}
 textarea{font:inherit;color:var(--texto);background:var(--mesa);border:1px solid var(--linea);border-radius:var(--r);padding:.7rem .8rem;width:100%;resize:vertical;line-height:1.4}
-textarea::placeholder{color:#a08a85}
+textarea::placeholder{color:var(--suave);opacity:.8}
 .ideas{display:flex;flex-wrap:wrap;gap:.4rem}
 .ideas button{min-height:36px;padding:.3rem .7rem;font-size:.92rem;line-height:1.25;text-align:left;color:var(--suave)}
 #lista-extras:empty{display:none}
@@ -161,7 +161,7 @@ textarea::placeholder{color:#a08a85}
 .menu summary:hover,.menu[open] summary{color:var(--texto)}
 .menu>div{position:absolute;right:0;top:100%;z-index:20;min-width:230px;background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:.5rem;display:grid;box-shadow:0 14px 34px #0009}
 .menu>div a{padding:.55rem .75rem;border-radius:6px;color:var(--texto)}
-.menu>div a:hover{background:var(--mesa);color:var(--luz)}
+.menu>div a:hover{background:var(--mesa);color:var(--enlace)}
 .portada{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2.5rem;align-items:center;padding-bottom:1.75rem}
 .portada .pareja{grid-template-columns:1fr 1fr}
 .portada .pareja img{aspect-ratio:4/5}
@@ -178,3 +178,27 @@ textarea::placeholder{color:#a08a85}
 figure{align-content:start}
 [data-fase]:not([data-fase=vacio]) .mesa{align-items:start}
 @media(min-width:861px){#lienzo{position:sticky;top:1.25rem}}
+
+:root[data-tema=claro]{--fondo:#fbf6f3;--mesa:#eee3dd;--panel:#fff;--linea:#d8c6bd;--texto:#241415;--suave:#67504b;--enlace:#b5290c;--fallo:#b5290c;color-scheme:light}
+#tema{min-height:36px;width:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:none;color:var(--suave);border-color:var(--linea)}
+#tema::before{content:"";width:15px;height:15px;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%);border:1.5px solid currentColor}
+.campo-ia{display:grid;gap:.4rem}
+.mejora{justify-self:start;min-height:36px;padding:.25rem .8rem;font-size:.95rem}
+#creaciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:1.5rem}
+#creaciones img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--mesa);border-radius:var(--r)}
+.fila .boton{text-align:center;justify-content:center}
+.articulo{max-width:68ch}
+.articulo h3{margin-top:.6rem}
+.articulo figure{max-width:560px}
+.lista-blog{display:grid;gap:1.6rem;max-width:68ch;padding:0;margin:0;list-style:none}
+.lista-blog a{font-size:1.25rem;font-weight:600}
+.lista-blog p{color:var(--suave)}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:.7rem .8rem;border-bottom:1px solid var(--linea);vertical-align:top}
+thead th{color:var(--suave);font-weight:600}
+.idiomas{display:flex;gap:.8rem}
+:lang(ja) h1,:lang(ja) h2{letter-spacing:0;word-break:auto-phrase}
+:lang(ja) body{font-family:Familjen,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+@media(max-width:700px){#tema{position:absolute;right:0;top:.95rem}}
+.portada figcaption{font-size:.9rem}

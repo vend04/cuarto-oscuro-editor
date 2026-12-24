@@ -1,22 +1,10 @@
-import { CONTACTO, MODELOS } from "./config.js";
-import { pideIA, quedan, textoQuedan } from "./ia.js";
+import { t as tr } from "./comun.js";
+import { MODELOS } from "./config.js";
+import { guarda as guardaCreacion, una } from "./historial.js";
+import { mejoraTexto, pideIA, quedan, textoQuedan } from "./ia.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-
-if (CONTACTO) for (const e of $$("[data-contacto]")) {
-  const a = document.createElement("a");
-  a.href = "mailto:" + CONTACTO;
-  a.textContent = CONTACTO;
-  e.append("Contacto: ", a);
-  e.hidden = false;
-}
-
-// Menús de la cabecera: solo uno abierto, y se cierran al pulsar fuera o con Escape.
-const menus = $$(".menu"), cierra = (menos) => menus.forEach((m) => m !== menos && (m.open = false));
-menus.forEach((m) => m.addEventListener("toggle", () => m.open && cierra(m)));
-addEventListener("click", (e) => { if (!e.target.closest(".menu")) cierra(); });
-addEventListener("keydown", (e) => { if (e.key === "Escape") cierra(); });
 
 const editor = $("#editor");
 if (editor) inicia();
@@ -29,7 +17,7 @@ function inicia() {
   const crea = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
   const copia = (c) => { const d = crea(c.width, c.height); d.getContext("2d").drawImage(c, 0, 0); return d; };
   const mb = (b) => Math.round(b / 1e6) + " MB";
-  const mensaje = (t, error) => { const m = $("#mensaje"); m.textContent = t || ""; m.classList.toggle("error", !!error); };
+  const mensaje = (t, error) => { const m = $("#mensaje"); m.textContent = tr(t) || ""; m.classList.toggle("error", !!error); };
 
   // ---------- Abrir una foto ----------
   async function abre(archivo, nombre) {
@@ -120,9 +108,9 @@ function inicia() {
     if (cabe.length && !cabe.includes(estado.escala)) estado.escala = cabe[cabe.length - 1];
     for (const b of $$("[data-escala]")) b.setAttribute("aria-pressed", !b.disabled && +b.dataset.escala === estado.escala);
     $("#hacer-aumentar").disabled = !cabe.length;
-    $("#nota-aumentar").textContent = cabe.length
+    $("#nota-aumentar").textContent = tr(cabe.length
       ? `Quedará en ${c.width * estado.escala} × ${c.height * estado.escala} px. ${px > 1e6 ? "Con una foto de este tamaño puede tardar varios minutos." : ""}`
-      : "Esta foto ya es grande: el resultado pasaría de 16 megapíxeles, el máximo que aguantan muchos móviles.";
+      : "Esta foto ya es grande: el resultado pasaría de 16 megapíxeles, el máximo que aguantan muchos móviles.");
   }
 
   let obrero = null;
@@ -167,7 +155,7 @@ function inicia() {
   let cancelar = () => {};
 
   function progreso(texto, valor) {
-    $("#estado").textContent = texto;
+    $("#estado").textContent = tr(texto);
     const b = $("#barra");
     if (valor == null) b.removeAttribute("value"); else b.value = valor;
   }
@@ -180,7 +168,8 @@ function inicia() {
     mensaje("");
     progreso("Preparando la herramienta…", null);
     while (previa) await new Promise((r) => setTimeout(r, 30));
-    try { await fn(); }
+    const previa_ = estado.actual;
+    try { await fn(); if (estado.actual !== previa_) archiva(); }
     catch (e) {
       const t = {
         cancelado: "Cancelado. La foto sigue como estaba.",
@@ -194,6 +183,18 @@ function inicia() {
     estado.ocupado = false;
     editor.dataset.fase = "foto";
     pinta();
+  }
+
+  // Guarda el resultado en «Mis creaciones», solo en este navegador.
+  let archivada = null;
+  function archiva() {
+    const c = estado.actual;
+    if (archivada === c) return;
+    archivada = c;
+    const muestra = c.getContext("2d").getImageData(0, 0, c.width, 1).data;
+    let clara = !!estado.recorte && estado.relleno === "transparente";
+    for (let i = 3; i < muestra.length && !clara; i += 4) clara = muestra[i] < 255;
+    c.toBlob((b) => guardaCreacion(b, estado.nombre, c.width, c.height), clara ? "image/png" : "image/jpeg", 0.93);
   }
 
   // Quitar el fondo
@@ -394,7 +395,7 @@ function inicia() {
   });
 
   // Editar escribiendo: es la única herramienta que envía la foto, reducida, a un servicio externo.
-  const ponQuedan = (n) => ($("#quedan").textContent = textoQuedan(n));
+  const ponQuedan = (n) => ($("#quedan").textContent = tr(textoQuedan(n)));
   let preguntado = false;
   const mira = () => { if (!preguntado && estado.herramienta === "ia") { preguntado = true; quedan().then(ponQuedan); } };
   const edita = () => {
@@ -414,8 +415,8 @@ function inicia() {
   function pintaExtras() {
     $("#lista-extras").replaceChildren(...estado.extras.map((c, i) => {
       const b = document.createElement("button"), m = reducida(c, 56, 56 * c.height / c.width);
-      b.type = "button"; b.title = "Quitar"; b.setAttribute("aria-label", `Quitar la foto ${i + 2}`);
-      b.append(m, `Foto ${i + 2} ✕`);
+      b.type = "button"; b.title = tr("Quitar"); b.setAttribute("aria-label", tr(`Quitar la foto ${i + 2}`));
+      b.append(m, tr(`Foto ${i + 2}`) + " ✕");
       b.onclick = () => { estado.extras.splice(i, 1); pintaExtras(); };
       return b;
     }));
@@ -523,6 +524,7 @@ function inicia() {
   $("#hacer-borrar").addEventListener("click", borraMarcado);
   $("#hacer-aumentar").addEventListener("click", aumenta);
   $("#hacer-ia").addEventListener("click", edita);
+  $("#mejora-ia").addEventListener("click", () => mejoraTexto($("#texto-ia"), $("#mejora-ia"), "editar", mensaje));
   $$("[data-idea]").forEach((b) => b.addEventListener("click", () => { $("#texto-ia").value = b.dataset.idea; mensaje(""); }));
   $("#anade-extra").addEventListener("click", () => $("#archivo-extra").click());
   $("#archivo-extra").addEventListener("change", async (e) => {
@@ -556,6 +558,7 @@ function inicia() {
   $("#comparar").addEventListener("click", () => compara(antes.hidden));
   $("#corte").addEventListener("input", (e) => lienzo.style.setProperty("--corte", e.target.value + "%"));
   $("#descargar").addEventListener("click", () => {
+    archiva();
     const jpg = $("#formato").value === "jpg";
     let c = estado.actual;
     if (jpg) { const j = crea(c.width, c.height), g = j.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, j.width, j.height); g.drawImage(c, 0, 0); c = j; }
@@ -571,4 +574,8 @@ function inicia() {
 
   for (const e of $$("[data-peso]")) e.textContent = mb(MODELOS[e.dataset.peso].bytes);
   paneles();
+
+  // Abre una creación guardada: /?creacion=número
+  const id = Number(new URLSearchParams(location.search).get("creacion"));
+  if (id) una(id).then((c) => c && abre(c.blob, c.nombre)).catch(() => {});
 }

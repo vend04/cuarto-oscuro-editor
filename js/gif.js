@@ -1,5 +1,6 @@
 import { GIFEncoder, quantize, applyPalette } from "./gifenc.js";
-import "./editor.js";
+import "./comun.js";
+import { guarda } from "./historial.js";
 
 const $ = (s) => document.querySelector(s);
 const MAX = 40;
@@ -68,6 +69,7 @@ async function crear() {
     direccion = URL.createObjectURL(b);
     $("#resultado img").src = $("#bajar").href = direccion;
     $("#resultado").hidden = false;
+    guarda(b, "gif", w, h);
     mensaje(`Listo: ${w} × ${h} px, ${(b.size / 1e6).toFixed(1).replace(".", ",")} MB.`);
   } catch (e) { console.error(e); mensaje("No se ha podido crear el GIF. Prueba con menos fotos o un tamaño menor.", true); }
   ocupado = false; lista();

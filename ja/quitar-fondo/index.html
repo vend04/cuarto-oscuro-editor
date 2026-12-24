@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIで写真の背景を無料で削除 | Cuarto oscuro</title>
+<meta name="description" content="写真の背景を無料で削除し、透明なPNGで保存できます。登録もアップロードも不要です。">
+<meta property="og:title" content="AIで写真の背景を無料で削除 | Cuarto oscuro">
+<meta property="og:description" content="写真の背景を無料で削除し、透明なPNGで保存できます。登録もアップロードも不要です。">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/ja/quitar-fondo/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/ja/quitar-fondo/">
+<meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
+<meta name="theme-color" content="#191112">
+<link rel="alternate" hreflang="es" href="https://cuarto-oscuro-editor.vercel.app/quitar-fondo/">
+<link rel="alternate" hreflang="en" href="https://cuarto-oscuro-editor.vercel.app/en/quitar-fondo/">
+<link rel="alternate" hreflang="ja" href="https://cuarto-oscuro-editor.vercel.app/ja/quitar-fondo/">
+<link rel="alternate" hreflang="x-default" href="https://cuarto-oscuro-editor.vercel.app/quitar-fondo/">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"oscuro"}catch(e){}</script>
+<script type="module" src="/js/editor.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/ja/">Cuarto oscuro</a><nav aria-label="メイン"><a href="/ja/">エディター</a><a href="/ja/crear-imagen/">画像を作成</a><a href="/ja/quitar-fondo/" aria-current="page">背景を削除</a><a href="/ja/borrar-objetos/">不要物を消す</a></nav><button type="button" id="tema" aria-label="ライトモードとダークモードを切り替える" aria-pressed="false"></button></header>
+<main class="ancho">
+<div class="entrada"><h1>写真の背景を削除</h1><p>透明なPNGで保存するほか、単色、別の写真、ぼかした背景も選べます。</p></div>
+
+<div id="editor" data-herramienta="fondo" data-fase="vacio">
+  <div class="pestanas" role="group" aria-label="ツール">
+    <button type="button" data-elige="ia" aria-pressed="false">AIで編集</button>
+      <button type="button" data-elige="fondo" aria-pressed="true">背景を削除</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">消去</button>
+      <button type="button" data-elige="mejorar" aria-pressed="false">補正</button>
+      <button type="button" data-elige="enfocar" aria-pressed="false">シャープ</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">高解像度</button>
+      <button type="button" data-elige="colorear" aria-pressed="false">カラー化</button>
+      <button type="button" data-elige="restaurar" aria-pressed="false">修復</button>
+      <button type="button" data-elige="estilos" aria-pressed="false">スタイル</button>
+      <button type="button" data-elige="ampliar" aria-pressed="false">拡張</button>
+  </div>
+  <div class="mesa">
+    <div class="vacio sin-foto">
+      <strong><span class="raton">ここに写真をドロップ</span><span class="tactil">写真を選択</span></strong>
+      <button class="principal" type="button" data-abrir>写真を選ぶ</button>
+      <p>JPG、PNG、WebP（20 MBまで）</p>
+      <div><p>手元に写真がなければ、こちらでお試しください：</p>
+      <div class="pruebas">
+        <button type="button" data-prueba="/fotos/cafe.jpg" data-nombre="cafe"><img src="/fotos/cafe.jpg" alt="コーヒーカップの写真を使う" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/gato.jpg" data-nombre="gato"><img src="/fotos/gato.jpg" alt="猫の写真を使う" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/cohete.jpg" data-nombre="cohete"><img src="/fotos/cohete.jpg" alt="ロケットの写真を使う" width="92" height="68"></button>
+      </div></div>
+    </div>
+    <div id="lienzo" class="con-foto-lienzo">
+      <canvas id="vista" role="img" aria-label="あなたの写真"></canvas>
+      <canvas id="antes" hidden></canvas>
+      <canvas id="pincel" hidden aria-label="消したい部分を塗ってください"></canvas>
+      <div id="aro"></div>
+      <div class="bano"></div>
+      <input id="corte" type="range" min="0" max="100" value="50" aria-label="編集前と編集後を比べる" hidden>
+    </div>
+    <span id="medidas"></span>
+  </div>
+  <div class="mandos">
+    <p class="nota sin-foto">まず写真を選んでください。同じ写真に複数のツールを使えます。</p>
+    <p class="nota sin-foto">写真を外部サービスに送るのは「AIで編集」だけです。ほかのツールは端末内で動作します。</p>
+    <div class="panel con-foto" data-panel="ia" hidden>
+      <div class="fila"><button type="button" data-modo-op="editar">自由入力</button><button type="button" data-modo-op="peinado">髪型</button><button type="button" data-modo-op="ropa">服装</button><button type="button" data-modo-op="retrato">ポートレート</button><button type="button" data-modo-op="boda">ウェディング</button></div>
+      <div class="campo-ia"><label class="campo">変えたいことを書いてください<textarea id="texto-ia" rows="3" maxlength="2000"></textarea></label><button type="button" class="mejora" id="mejora-ia">指示文を整える</button></div>
+      <div class="ideas" data-ideas="editar" data-ayuda="変更内容を書いてください。例：背景を夕暮れのビーチにする" hidden><button type="button" data-idea="背景を夕暮れのビーチに変える">背景を夕暮れのビーチに変える</button><button type="button" data-idea="雪を降らせる">雪を降らせる</button><button type="button" data-idea="写真を水彩画にする">写真を水彩画にする</button><button type="button" data-idea="髪の色を赤銅色に変える">髪の色を赤銅色に変える</button><button type="button" data-idea="ネオンが光る夜の雰囲気にする">ネオンが光る夜の雰囲気にする</button></div>
+      <div class="ideas" data-ideas="peinado" data-ayuda="髪型を書いてください。例：前髪ありのショートボブ" hidden><button type="button" data-idea="前髪ありのショートボブ">前髪ありのショートボブ</button><button type="button" data-idea="ゆるく波打つロングヘア">ゆるく波打つロングヘア</button><button type="button" data-idea="ボリュームのあるカーリーヘア">ボリュームのあるカーリーヘア</button><button type="button" data-idea="サイドを短く刈り上げた髪">サイドを短く刈り上げた髪</button><button type="button" data-idea="長い三つ編み">長い三つ編み</button><button type="button" data-idea="髪型はそのままでプラチナブロンド">髪型はそのままでプラチナブロンド</button></div>
+      <div class="ideas" data-ideas="ropa" data-ayuda="服装を書いてください。例：デニムジャケットと白いTシャツ" hidden><button type="button" data-idea="紺のスーツと白いシャツ">紺のスーツと白いシャツ</button><button type="button" data-idea="デニムジャケットと白いTシャツ">デニムジャケットと白いTシャツ</button><button type="button" data-idea="ベージュのニットセーター">ベージュのニットセーター</button><button type="button" data-idea="黒のロングコートとマフラー">黒のロングコートとマフラー</button><button type="button" data-idea="上品な緑のロングドレス">上品な緑のロングドレス</button></div>
+      <div class="ideas" data-ideas="retrato" data-ayuda="スタイルを書いてください。例：ダークスーツとグレーの背景" hidden><button type="button" data-idea="ダークスーツとグレーのスタジオ背景">ダークスーツとグレーのスタジオ背景</button><button type="button" data-idea="白いシャツとぼかしたオフィス">白いシャツとぼかしたオフィス</button><button type="button" data-idea="ベージュのブレザーと明るい背景">ベージュのブレザーと明るい背景</button><button type="button" data-idea="白黒、暗い背景">白黒、暗い背景</button></div>
+      <div class="ideas" data-ideas="boda" data-ayuda="ウェディングの雰囲気を書いてください。例：白い花が咲く庭" hidden><button type="button" data-idea="白い花が咲く庭で">白い花が咲く庭で</button><button type="button" data-idea="夕暮れのビーチで">夕暮れのビーチで</button><button type="button" data-idea="キャンドルが灯る古い教会で">キャンドルが灯る古い教会で</button><button type="button" data-idea="電飾が揺れる森で">電飾が揺れる森で</button></div>
+      <div id="extras" class="panel"><div id="lista-extras" class="fila"></div><button type="button" id="anade-extra">写真を追加</button><input type="file" id="archivo-extra" accept="image/*" hidden></div>
+      <button class="principal" type="button" id="hacer-ia">生成する</button>
+      <p><span id="quedan"></span> このツールは編集のために写真をCloudflareに送信します。ご自身の写真か、許可を得た写真をお使いください。 <a href="/usos-prohibidos/">禁止事項</a></p>
+    </div>
+    <div class="panel con-foto" data-panel="fondo" hidden>
+      <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">背景を削除する</button></div>
+      <div id="opciones-fondo" class="panel" hidden>
+        <p>背景を選んでください：</p>
+        <div class="fila">
+          <button type="button" data-relleno="transparente">透明</button>
+          <button type="button" data-relleno="blanco">白</button>
+          <button type="button" data-relleno="desenfocado">ぼかし</button>
+          <button type="button" id="elige-imagen" data-imagen>別の写真</button>
+          <button type="button" data-relleno="color">色</button>
+          <input type="color" id="color" value="#ffb199" aria-label="背景の色">
+        </div>
+        <input type="file" id="archivo-fondo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="panel con-foto" data-panel="borrar" hidden>
+      <p>消したいものを、輪郭より少し広めに塗ってください。</p>
+      <label class="campo">ブラシの大きさ<input class="tira" id="grosor" type="range" min="8" max="110" value="36"></label>
+      <div class="fila">
+        <button type="button" data-calidad="no">高速</button>
+        <button type="button" data-calidad="si">高品質</button>
+      </div>
+      <p>「高品質」は初回に <span data-peso="borrarCalidad"></span> を読み込みます。</p>
+      <button class="principal" type="button" id="hacer-borrar">塗った部分を消す</button>
+      <button type="button" id="limpiar">塗りを取り消す</button>
+    </div>
+    <div class="panel con-foto" data-panel="aumentar" hidden>
+      <div class="fila">
+        <button type="button" data-escala="2">2x</button>
+        <button type="button" data-escala="4">4x</button>
+      </div>
+      <p id="nota-aumentar"></p>
+      <button class="principal" type="button" id="hacer-aumentar">解像度を上げる</button>
+    </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> 明るさを自動で整える</label>
+        <label class="campo">明るさ<input class="tira" id="a-luz" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">コントラスト<input class="tira" id="a-contraste" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">色<input class="tira" id="a-color" type="range" min="-70" max="70" value="0"></label>
+        <label class="campo">シャープさ<input class="tira" id="a-nitidez" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">適用</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>どのくらいぼやけていますか？</p>
+      <div class="fila"><button type="button" data-fuerza-op="normal">少し</button><button type="button" data-fuerza-op="mucho">かなり</button></div>
+      <button class="principal" type="button" id="hacer-enfocar">写真をシャープにする</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>白黒写真に色を付けます。初回の読み込みは約 <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">色を付ける</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>古い写真のノイズを減らし、鮮明さとコントラストを取り戻します。</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> 色も付ける</label>
+      <button class="principal" type="button" id="hacer-restaurar">写真を修復する</button>
+      <p>傷や汚れは、そのあと「消去」で消してください。</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      <div class="fila"><button type="button" data-estilo-op="anime">アニメ</button><button type="button" data-estilo-op="lapiz">鉛筆</button><button type="button" data-estilo-op="colores">色鉛筆</button><button type="button" data-estilo-op="comic">コミック</button><button type="button" data-estilo-op="videojuego">ゲーム風</button></div>
+      <button class="principal" type="button" id="hacer-estilo">スタイルを適用</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>新しい比率：</p>
+      <div class="fila"><button type="button" data-formato-op="1:1">1:1</button><button type="button" data-formato-op="4:5">4:5</button><button type="button" data-formato-op="9:16">9:16</button><button type="button" data-formato-op="16:9">16:9</button><button type="button" data-formato-op="3:2">3:2</button></div>
+      <p>余白の埋め方：</p>
+      <div class="fila"><button type="button" data-borde-op="ia">IA</button><button type="button" data-borde-op="desenfocado">ぼかした写真</button></div>
+      <button class="principal" type="button" id="hacer-ampliar">写真を広げる</button>
+    </div>
+    <div class="trabajando panel-t">
+      <p id="estado" role="status"></p>
+      <progress id="barra" max="1" aria-labelledby="estado"></progress>
+      <button type="button" id="cancelar">キャンセル</button>
+    </div>
+    <p id="mensaje" role="status"></p>
+    <div class="salida con-foto">
+      <div class="fila">
+        <button type="button" id="comparar" aria-pressed="false" disabled>編集前と編集後</button>
+        <button type="button" id="deshacer" disabled>元に戻す</button>
+      </div>
+      <div class="fila">
+        <select id="formato" aria-label="保存形式"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <button class="principal" type="button" id="descargar" disabled>ダウンロード</button>
+      </div>
+      <button type="button" data-abrir>別の写真を開く</button>
+    </div>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+  </div>
+</div>
+<noscript><p class="nota">エディターにはJavaScriptが必要です。ブラウザーの設定で有効にしてください。</p></noscript>
+<section class="dos"><div><h2>使い方</h2><ol class="pasos"><li>JPG、PNG、WebPの写真を選びます。</li><li>「背景を削除する」を押して、切り抜きを待ちます。</li><li>背景を選んでダウンロードします。</li></ol></div>
+<div><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="テーブルの上のコーヒーカップ" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="背景を消した同じカップ" loading="lazy" width="600" height="400"></div><figcaption>テーブルが消え、カップだけが残ります。</figcaption></figure></div></section>
+<section><h2>きれいに仕上げるコツ</h2><ul class="lista"><li>被写体が背景からはっきり分かれ、明るい写真ほどきれいに仕上がります。</li><li>細かい髪、ガラス、影は切り抜きが難しい部分です。</li><li>透明のまま保存するにはPNGを選んでください。JPGでは背景が白くなります。</li></ul></section>
+<section><h2>よくある質問</h2><details><summary>どの形式で保存されますか？</summary><p>背景が透明なPNGです。背景を付けた場合はJPGも選べます。</p></details><details><summary>画質は落ちますか？</summary><p>いいえ。16メガピクセルまでは元のサイズのままです。それより大きな写真は、開くときに少し縮小されます。</p></details><details><summary>無料ですか？</summary><p>はい。枚数制限も登録もなく、透かしも入りません。</p></details><details><summary>写真はどこに送られますか？</summary><p>どこにも送られません。AIはブラウザー内、つまりお使いの端末で動作します。写真がサーバーに送信、保存されることはありません。</p></details></section>
+
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/privacidad/">プライバシー（スペイン語）</a><a href="/usos-prohibidos/">禁止事項（スペイン語）</a><span class="idiomas"><a href="/quitar-fondo/" lang="es" hreflang="es">Español</a> <a href="/en/quitar-fondo/" lang="en" hreflang="en">English</a> <b lang="ja">日本語</b></span><span data-contacto hidden></span></div></footer>
+</body>
+</html>

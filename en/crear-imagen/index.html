@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create AI images from text for free | Cuarto oscuro</title>
+<meta name="description" content="Type what you imagine and AI creates the image. Free, no sign-up and no watermark.">
+<meta property="og:title" content="Create AI images from text for free | Cuarto oscuro">
+<meta property="og:description" content="Type what you imagine and AI creates the image. Free, no sign-up and no watermark.">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/en/crear-imagen/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/en/crear-imagen/">
+<meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
+<meta name="theme-color" content="#191112">
+<link rel="alternate" hreflang="es" href="https://cuarto-oscuro-editor.vercel.app/crear-imagen/">
+<link rel="alternate" hreflang="en" href="https://cuarto-oscuro-editor.vercel.app/en/crear-imagen/">
+<link rel="alternate" hreflang="ja" href="https://cuarto-oscuro-editor.vercel.app/ja/crear-imagen/">
+<link rel="alternate" hreflang="x-default" href="https://cuarto-oscuro-editor.vercel.app/crear-imagen/">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"oscuro"}catch(e){}</script>
+<script type="module" src="/js/crear.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/en/">Cuarto oscuro</a><nav aria-label="Main"><a href="/en/">Editor</a><a href="/en/crear-imagen/" aria-current="page">Create image</a><a href="/en/quitar-fondo/">Remove background</a><a href="/en/borrar-objetos/">Erase objects</a></nav><button type="button" id="tema" aria-label="Switch between light and dark mode" aria-pressed="false"></button></header>
+<main class="ancho">
+<div class="entrada"><h1>Create images with AI</h1><p>Type what you imagine and AI turns it into an image.</p></div>
+<div id="gif">
+  <label class="campo">What do you want to see?<textarea id="texto" rows="3" maxlength="800" placeholder="A lighthouse on a foggy coast at dawn"></textarea></label>
+  <button type="button" class="mejora" id="mejora">Improve prompt</button>
+  <div class="ideas"><button type="button" data-idea="A lighthouse on a foggy coast at dawn">A lighthouse on a foggy coast at dawn</button><button type="button" data-idea="A fox reading in a cozy library">A fox reading in a cozy library</button><button type="button" data-idea="A floating city among pink clouds">A floating city among pink clouds</button><button type="button" data-idea="A breakfast table by a rainy window">A breakfast table by a rainy window</button></div>
+  <div class="dos junto"><div><p>Style</p><div class="fila"><button type="button" data-estilo-op="">Free text</button><button type="button" data-estilo-op="photorealistic photograph">Photography</button><button type="button" data-estilo-op="anime illustration">Anime</button><button type="button" data-estilo-op="watercolor painting">Watercolor</button><button type="button" data-estilo-op="3D render">3D</button><button type="button" data-estilo-op="cinematic film still">Cinema</button><button type="button" data-estilo-op="pixel art">Pixel</button></div></div>
+  <div><p>Format</p><div class="fila"><button type="button" data-forma="1:1">1:1</button><button type="button" data-forma="4:5">4:5</button><button type="button" data-forma="9:16">9:16</button><button type="button" data-forma="16:9">16:9</button><button type="button" data-forma="3:2">3:2</button></div></div></div>
+  <div class="fila"><button class="principal" type="button" id="generar" style="flex:0 1 auto">Create image</button></div>
+  <progress id="espera" hidden aria-label="Creating the image"></progress>
+  <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> The text is sent to Cloudflare to create the image. <a href="/usos-prohibidos/">Prohibited uses</a></p>
+  <div id="creadas" class="grupo" hidden></div>
+</div>
+<section><h2>Tips for a good result</h2><ul class="lista"><li>Say what is in it, where, in what light and in which style.</li><li>Text inside images often comes out wrong. Add it afterwards.</li></ul></section>
+<section><h2>Frequently asked questions</h2><details><summary>How many images can I create?</summary><p>Up to 10 a day per person, counting those from “Edit with AI”, while the site has free quota left.</p></details><details><summary>Is there anything I can't ask for?</summary><p>Yes. Nudity and sexual, violent or humiliating content are blocked.</p></details><details><summary>Can I use them anywhere?</summary><p>Yes, except to deceive or harm someone. It's a good idea to say they were made with AI.</p></details></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/privacidad/">Privacy (in Spanish)</a><a href="/usos-prohibidos/">Prohibited uses (in Spanish)</a><span class="idiomas"><a href="/crear-imagen/" lang="es" hreflang="es">Español</a> <b lang="en">English</b> <a href="/ja/crear-imagen/" lang="ja" hreflang="ja">日本語</a></span><span data-contacto hidden></span></div></footer>
+</body>
+</html>

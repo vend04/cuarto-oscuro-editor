@@ -1,5 +1,7 @@
 // Crea las páginas HTML a partir de los textos de abajo. Uso: node generar.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
+import { traduce } from "./traducir.mjs";
+import { articulos, comparativas } from "./blog.mjs";
 
 // Dirección de la web. Si cambia, corrígela aquí y vuelve a generar las páginas.
 const SITIO = "https://cuarto-oscuro-editor.vercel.app";
@@ -51,7 +53,7 @@ const editor = (h, estilo, modo) => `
     <p class="nota sin-foto">Solo «Editar con IA» envía la foto a un servicio externo. Las demás herramientas trabajan en tu dispositivo.</p>
     <div class="panel con-foto" data-panel="ia" hidden>
       ${op("modo", Object.entries(MODOS))}
-      <label class="campo">Escribe qué quieres cambiar<textarea id="texto-ia" rows="3" maxlength="2000"></textarea></label>
+      <div class="campo-ia"><label class="campo">Escribe qué quieres cambiar<textarea id="texto-ia" rows="3" maxlength="2000"></textarea></label><button type="button" class="mejora" id="mejora-ia">Mejorar petición</button></div>
       ${Object.entries(IDEAS).map(([k, [ayuda, l]]) => `<div class="ideas" data-ideas="${k}" data-ayuda="${ayuda}" hidden>${l.map((i) => `<button type="button" data-idea="${i}">${i}</button>`).join("")}</div>`).join("\n      ")}
       <div id="extras" class="panel"><div id="lista-extras" class="fila"></div><button type="button" id="anade-extra">Añadir otra foto</button><input type="file" id="archivo-extra" accept="image/*" hidden></div>
       <button class="principal" type="button" id="hacer-ia">Generar</button>
@@ -278,7 +280,7 @@ ${editor(d.tab, d.estilo, d.modo)}
 <div>${d.ej ? `<figure>${parejaDe(d)}<figcaption>${d.ej[4]}</figcaption></figure>` : `<h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul>`}</div></section>
 ${d.ej ? `<section><h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul></section>` : ""}
 ${preguntas(d.tab === "ia" ? [...d.faq, PRIVIA] : [...d.faq, GRATIS, PRIV])}
-<section><h2>Otras herramientas</h2><div class="grupo">${[...otras, ...mas].slice(0, 4).map(ficha).join("")}</div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section>` };
+<!--solo-es--><section><h2>Otras herramientas</h2><div class="grupo">${[...otras, ...mas].slice(0, 4).map(ficha).join("")}</div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section><!--/solo-es-->` };
 }
 
 const grupos = () => [...new Set(Object.values(T).map((t) => t.grupo))].map((g) => `<section><h2>${g}</h2><div class="grupo">${Object.values(T).filter((t) => t.grupo === g).map(ficha).join("")}${g === CREAR.grupo ? `<figure><div class="pareja uno"><img src="/fotos/ia-crear.webp" alt="Un faro en una costa con niebla al amanecer, creado con IA" loading="lazy" width="600" height="400"></div><figcaption><a href="${CREAR.url}">Crear imagen.</a> Escribe lo que imaginas y la IA lo crea.</figcaption></figure>` : ""}${g === GIF.grupo ? `<figure><div class="pareja uno"><img src="/fotos/gif.gif" alt="Un gato que pasa de foto a dibujo" loading="lazy" width="600" height="400"></div><figcaption><a href="${GIF.url}">Crear GIF.</a> Junta varias fotos en una animación.</figcaption></figure>` : ""}</div></section>`).join("");
@@ -286,11 +288,11 @@ const grupos = () => [...new Set(Object.values(T).map((t) => t.grupo))].map((g) 
 const paginas = [
   { url: "/", titulo: "Editor de fotos con IA, gratis y sin registro" + MARCA, desc: "Edita tus fotos escribiendo, quita fondos, borra objetos, enfoca y restaura con IA. Gratis, sin registro y sin marcas de agua.", cuerpo: `
 <div class="portada"><div class="entrada"><h1>Editor de fotos con IA, gratis y online</h1><p>Escribe el cambio que quieres, quita fondos, borra objetos, enfoca o restaura. Sin registro y sin marcas de agua.</p><p><a class="boton principal" href="#editor">Editar una foto gratis</a></p></div>
-${parejaDe(T.retrato)}</div>
+<figure>${parejaDe(T.retrato)}<figcaption>Persona creada con IA.</figcaption></figure></div>
 ${editor("ia")}
 <section><h2>Por qué usar Cuarto oscuro</h2><div class="tres"><div><h3>Gratis y sin registro</h3><p>Entras, editas y descargas. Sin cuenta, sin tarjeta y sin marca de agua.</p></div><div><h3>Tus fotos, en tu dispositivo</h3><p>La mayoría de herramientas funcionan dentro de tu navegador. Solo las de «Editar con IA» envían la foto, y te lo decimos antes.</p></div><div><h3>Todo en un sitio</h3><p>Puedes quitar el fondo, enfocar y cambiar el estilo de la misma foto sin volver a subirla.</p></div></div></section>
 <section><h2>Cómo se edita una foto</h2><ol class="pasos"><li>Elige una foto de tu móvil u ordenador.</li><li>Escribe qué quieres cambiar o escoge una herramienta.</li><li>Compara el antes y el después, y descárgala.</li></ol></section>
-${grupos()}
+<!--solo-es-->${grupos()}<!--/solo-es-->
 ${preguntas([["¿De verdad es gratis?", "Sí. Las herramientas que funcionan en tu dispositivo no tienen límite. «Editar con IA» y «Crear imagen» permiten hasta 10 imágenes al día por persona, mientras quede cuota gratis en la web."], ["¿Dónde van mis fotos?", "Con la mayoría de herramientas, a ningún sitio: trabajan en tu navegador. «Editar con IA» envía la foto reducida a Cloudflare, que devuelve el resultado. Nosotros no guardamos ninguna."], ["¿Funciona en el móvil?", "Sí, en móviles y tabletas recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Por qué algunas herramientas tardan la primera vez?", "Porque el navegador carga la herramienta: 46 MB para quitar fondos, 62 MB para ampliar bordes y 78 MB para colorear. No instalas nada, y después va mucho más rápido."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}
 <section class="cierre"><h2>Mejores fotos con menos esfuerzo</h2><a class="boton principal" href="#editor">Empezar ahora</a></section>` },
   { url: "/herramientas/", titulo: "Todas las herramientas para editar fotos con IA" + MARCA, desc: "Todas las herramientas gratuitas de Cuarto oscuro: quitar fondos, borrar objetos, enfocar, colorear, restaurar, estilos y GIF.", cuerpo: `
@@ -300,6 +302,7 @@ ${preguntas([["¿De verdad es gratis?", "Sí. Las herramientas que funcionan en 
 <div class="entrada"><h1>Crea imágenes con IA</h1><p>Escribe lo que imaginas y la IA lo convierte en imagen.</p></div>
 <div id="gif">
   <label class="campo">¿Qué quieres ver?<textarea id="texto" rows="3" maxlength="800" placeholder="Un faro en una costa con niebla al amanecer"></textarea></label>
+  <button type="button" class="mejora" id="mejora">Mejorar petición</button>
   <div class="ideas">${["Un faro en una costa con niebla al amanecer", "Un zorro leyendo en una biblioteca acogedora", "Una ciudad flotante entre nubes rosas", "Una mesa con desayuno junto a una ventana con lluvia"].map((i) => `<button type="button" data-idea="${i}">${i}</button>`).join("")}</div>
   <div class="dos junto"><div><p>Estilo</p>${op("estilo", [["", "Libre"], ["photorealistic photograph", "Fotografía"], ["anime illustration", "Anime"], ["watercolor painting", "Acuarela"], ["3D render", "3D"], ["cinematic film still", "Cine"], ["pixel art", "Píxel"]])}</div>
   <div><p>Formato</p><div class="fila">${["1:1", "4:5", "9:16", "16:9", "3:2"].map((f) => `<button type="button" data-forma="${f}">${f}</button>`).join("")}</div></div></div>
@@ -308,7 +311,7 @@ ${preguntas([["¿De verdad es gratis?", "Sí. Las herramientas que funcionan en 
   <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> El texto se envía a Cloudflare para crear la imagen. <a href="/usos-prohibidos/">Usos prohibidos</a></p>
   <div id="creadas" class="grupo" hidden></div>
 </div>
-<section><h2>Para que salga bien</h2><ul class="lista"><li>Di qué se ve, dónde, con qué luz y en qué estilo.</li><li>Los textos dentro de la imagen suelen salir mal. Añádelos después.</li><li>Descarga las que te gusten: al cerrar la página se pierden.</li></ul></section>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Di qué se ve, dónde, con qué luz y en qué estilo.</li><li>Los textos dentro de la imagen suelen salir mal. Añádelos después.</li><!--solo-es--><li>Las encontrarás después en <a href="/mis-creaciones/">Mis creaciones</a>.</li><!--/solo-es--></ul></section>
 ${preguntas([["¿Cuántas imágenes puedo crear?", "Hasta 10 al día por persona, sumando las de «Editar con IA», mientras quede cuota gratis en la web."], ["¿Hay algo que no se pueda pedir?", "Sí. Se bloquean los desnudos y el contenido sexual, violento o humillante."], ["¿Puedo usarlas donde quiera?", "Sí, salvo para engañar o hacer daño a alguien. Es buena idea decir que están hechas con IA."]])}` },
   { url: "/crear-gif/", script: "gif", titulo: "Crear un GIF con fotos, gratis" + MARCA, desc: "Convierte varias fotos en un GIF animado. Gratis, sin registro y sin subir las fotos.", cuerpo: `
 <div class="entrada"><h1>Crea un GIF con tus fotos</h1><p>Elige entre 2 y 40 fotos, ordénalas y descarga la animación.</p></div>
@@ -328,6 +331,11 @@ ${preguntas([["¿Cuántas imágenes puedo crear?", "Hasta 10 al día por persona
 </div>
 <section><h2>Para que salga bien</h2><ul class="lista"><li>Usa fotos del mismo formato para que no se recorten.</li><li>Para una animación fluida, baja el tiempo a 0,1 o 0,2 segundos.</li><li>Si pesa demasiado para enviarlo, elige un tamaño menor.</li></ul></section>
 ${preguntas([["¿Puedo hacer un GIF de un vídeo?", "Todavía no. De momento solo funciona con fotos."], GRATIS, PRIV])}` },
+  { url: "/mis-creaciones/", script: "creaciones", titulo: "Mis creaciones" + MARCA, desc: "Las fotos que has editado en Cuarto oscuro, guardadas solo en tu navegador.", cuerpo: `
+<div class="entrada"><h1>Mis creaciones</h1><p>Tus últimas 40 imágenes. Se guardan solo en este navegador: nadie más puede verlas, y se pierden si borras los datos de navegación.</p></div>
+<div class="fila" style="margin-bottom:1.5rem"><label class="marca-si" style="flex:0 1 auto"><input type="checkbox" id="guardar" checked> Guardar lo que edite</label><button type="button" id="borrar-todo" style="flex:0 1 auto" hidden>Borrar todas</button></div>
+<p id="aviso" role="status"></p><p id="sin-nada">Aún no hay nada. <a href="/#editor">Edita tu primera foto</a> y aparecerá aquí.</p>
+<div id="creaciones"></div>` },
   { url: "/como-funciona/", titulo: "Cómo funciona" + MARCA, desc: "Cómo edita tus fotos Cuarto oscuro sin subirlas a un servidor, qué se carga y qué modelos de IA usa.", cuerpo: `
 <article class="texto"><h1>Cómo funciona</h1><p>La mayoría de herramientas editan tus fotos dentro del navegador: en vez de enviar la foto a un servidor, traen la IA a tu dispositivo. «Editar con IA» y «Crear imagen» necesitan un modelo mucho más grande, así que usan un servicio de Cloudflare.</p>
 <h2>Qué se carga</h2><p>Cada herramienta se carga la primera vez que eliges una foto para ella y queda guardada en el navegador. Si borras los datos de navegación, se cargará otra vez.</p>
@@ -335,9 +343,9 @@ ${preguntas([["¿Puedo hacer un GIF de un vídeo?", "Todavía no. De momento sol
 <h2>Modelos y créditos</h2><ul class="lista"><li><strong>Editar con IA y crear imagen:</strong> <a href="https://bfl.ai">FLUX.2 [klein]</a> de Black Forest Labs, en Cloudflare Workers AI.</li><li><strong>Quitar fondo:</strong> <a href="https://github.com/xuebinqin/DIS">IS-Net</a>, licencia Apache 2.0.</li><li><strong>Borrar y ampliar:</strong> <a href="https://github.com/Picsart-AI-Research/MI-GAN">MI-GAN</a>, licencia MIT, y <a href="https://github.com/advimman/lama">LaMa</a>, licencia Apache 2.0.</li><li><strong>Aumentar, enfocar y restaurar:</strong> <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, licencia BSD 3-Clause.</li><li><strong>Colorear:</strong> <a href="https://github.com/piddnad/DDColor">DDColor</a>, licencia Apache 2.0.</li><li><strong>Anime:</strong> <a href="https://github.com/bryandlee/animegan2-pytorch">AnimeGAN2 para PyTorch</a>, licencia MIT.</li><li><strong>GIF:</strong> <a href="https://github.com/mattdesl/gifenc">gifenc</a>, licencia MIT.</li><li><strong>Motor:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, licencia MIT.</li><li><strong>Letra:</strong> <a href="https://github.com/Familjen-Sthlm/Familjen-Grotesk">Familjen Grotesk</a>, licencia OFL 1.1.</li><li><strong>Fotos de prueba:</strong> dominio público (CC0), de Rachel Michetti, Stéfan van der Walt y SpaceX.</li></ul><p>Varios modelos se han comprimido para que carguen más rápido.</p></article>` },
   { url: "/privacidad/", titulo: "Privacidad" + MARCA, desc: "Qué pasa con tus fotos y tus datos en Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Privacidad</h1><p>Con la mayoría de herramientas, tus fotos no salen de tu dispositivo. Solo «Editar con IA» y «Crear imagen» usan un servicio externo. Nosotros no guardamos ninguna foto.</p>
-<h2>Editar con IA y crear imagen</h2><p>Al pulsar el botón, la foto reducida y el texto que escribes se envían a Cloudflare, que revisa que se puedan usar, crea la imagen y la devuelve. Cloudflare indica que no conserva los datos que pasan por estos modelos. Para contar las imágenes de cada persona se guarda, durante dos días, un código creado a partir de la dirección IP, que no permite ver la dirección.</p>
+<h2>Editar con IA y crear imagen</h2><p>Al pulsar el botón, la foto reducida y el texto que escribes se envían a Cloudflare. «Mejorar petición» envía solo el texto. Cloudflare revisa que se puedan usar, crea el resultado y lo devuelve. Cloudflare indica que no conserva los datos que pasan por estos modelos. Para contar las imágenes de cada persona se guarda, durante dos días, un código creado a partir de la dirección IP, que no permite ver la dirección.</p>
 <h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y cargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Cloudflare</strong>, cuando usas «Editar con IA» o «Crear imagen».</li><li><strong>Vercel</strong>, donde está alojada la web y la mayoría de las herramientas.</li><li><strong>jsDelivr</strong>, de donde se carga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se carga la herramienta de quitar fondo.</li></ul>
-<h2>Qué se guarda en tu navegador</h2><p>Las herramientas que ya has usado, para no cargarlas otra vez. Puedes borrarlas desde los ajustes de tu navegador, en los datos de esta web.</p>
+<h2>Qué se guarda en tu navegador</h2><p>Las herramientas que ya has usado, para no cargarlas otra vez, el modo claro u oscuro y tus últimas 40 imágenes, en <a href="/mis-creaciones/">Mis creaciones</a>. Ahí puedes borrarlas o dejar de guardarlas. En un ordenador compartido, desactívalo. También puedes borrarlo todo desde los ajustes de tu navegador, en los datos de esta web.</p>
 <h2>Cambios</h2><p>Si otra herramienta necesita enviar la foto a un servicio externo, se avisará antes de usarla.</p><p data-contacto hidden></p></article>` },
   { url: "/usos-prohibidos/", titulo: "Usos prohibidos" + MARCA, desc: "Lo que no se puede hacer con las herramientas de Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Usos prohibidos</h1><p>Estas normas valen para todas las herramientas. Las de inteligencia artificial, además, revisan cada petición de forma automática y bloquean las que no las cumplen.</p>
@@ -350,10 +358,20 @@ ${preguntas([["¿Puedo hacer un GIF de un vídeo?", "Todavía no. De momento sol
 <h2>Resultados</h2><p>La IA puede equivocarse. Revisa la foto antes de usarla y guarda siempre la original. La web se ofrece tal como es, sin garantía de que funcione en todos los dispositivos.</p><p data-contacto hidden></p></article>` },
 ];
 
+const fechaLarga = (f) => new Intl.DateTimeFormat("es", { dateStyle: "long", timeZone: "UTC" }).format(new Date(f));
+const parejaDeClave = (k) => `<figure>${parejaDe(T[k])}<figcaption>${T[k].ej[4]}</figcaption></figure>`;
+const articulo = (a, seccion) => ({ url: a.url, titulo: a.titulo + MARCA, desc: a.desc, fecha: a.fecha, cuerpo: `
+<article class="texto articulo"><p class="nota"><a href="/${seccion}/">${seccion === "blog" ? "Blog" : "Comparativas"}</a>, ${fechaLarga(a.fecha)}</p><h1>${a.h1 || a.titulo}</h1>${a.cuerpo.replace(/\{\{(\w+)\}\}/g, (_, k) => parejaDeClave(k))}</article>` });
+const indice = (url, h1, frase, l, desc) => ({ url, titulo: h1 + MARCA, desc, cuerpo: `
+<div class="entrada"><h1>${h1}</h1><p>${frase}</p></div><ul class="lista-blog">${l.map((a) => `<li><a href="${a.url}">${a.h1 || a.titulo}</a><p>${a.desc}</p></li>`).join("")}</ul>` });
+paginas.push(indice("/blog/", "Blog", "Guías cortas para sacar mejores fotos con lo que ya tienes.", articulos, "Guías cortas y prácticas para editar fotos: vender por internet, restaurar recuerdos, pedir cambios a la IA y más."),
+  indice("/comparativas/", "Comparativas y alternativas", "Qué ofrece cada editor, qué cuesta y cuándo te conviene otro.", comparativas, "Comparativas de Cuarto oscuro con otros editores de fotos con IA."),
+  ...articulos.map((a) => articulo(a, "blog")), ...comparativas.map((a) => articulo(a, "comparativas")));
+
 const menu = (n, l) => `<details class="menu"><summary>${n}</summary><div>${l.map((t) => `<a href="${t.url}">${t.nombre}</a>`).join("")}</div></details>`;
 const deGrupo = (n) => Object.values(T).filter((t) => t.grupo === n);
-const NAV = (u) => `<a href="/"${u === "/" ? ' aria-current="page"' : ""}>Editor</a><a href="/crear-imagen/"${u === "/crear-imagen/" ? ' aria-current="page"' : ""}>Crear imagen</a>` + menu("Con IA", deGrupo("Con inteligencia artificial")) + menu("Eliminar", deGrupo("Eliminar")) + menu("Mejorar", deGrupo("Mejorar y restaurar")) + menu("Transformar", [...deGrupo("Transformar"), GIF]);
-const pagina = (p) => `<!doctype html>
+const NAV = (u) => `<a href="/"${u === "/" ? ' aria-current="page"' : ""}>Editor</a><a href="/crear-imagen/"${u === "/crear-imagen/" ? ' aria-current="page"' : ""}>Crear imagen</a>` + menu("Con IA", deGrupo("Con inteligencia artificial")) + menu("Eliminar", deGrupo("Eliminar")) + menu("Mejorar", deGrupo("Mejorar y restaurar")) + menu("Transformar", [...deGrupo("Transformar"), GIF]) + `<a href="/mis-creaciones/"${u === "/mis-creaciones/" ? ' aria-current="page"' : ""}>Mis creaciones</a>`;
+const pagina = (p, i = "es") => `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -370,27 +388,49 @@ const pagina = (p) => `<!doctype html>
 <link rel="canonical" href="${SITIO}${p.url}">
 <meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
 <meta name="theme-color" content="#191112">
-<link rel="icon" href="/icono.svg" type="image/svg+xml">
+${alternas(p.url)}<link rel="icon" href="/icono.svg" type="image/svg+xml">
 <link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/estilo.css">
-<script type="module" src="/js/${p.script || "editor"}.js"></script>${p.url === "/" ? `
+<script>try{document.documentElement.dataset.tema=localStorage.getItem("tema")||"oscuro"}catch(e){}</script>
+<script type="module" src="/js/${p.script || (p.cuerpo.includes('id="editor"') ? "editor" : "comun")}.js"></script>${p.url === "/" ? `
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "Cuarto oscuro", url: SITIO + "/", description: p.desc, inLanguage: "es", applicationCategory: "MultimediaApplication", operatingSystem: "Cualquiera", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } })}</script>` : ""}
 </head>
 <body>
-<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal">${NAV(p.url)}</nav></header>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal">${i === "es" ? NAV(p.url) : CON_IDIOMAS.map((u) => `<a href="${u}"${u === p.url ? ' aria-current="page"' : ""}>${{ "/": "Editor", "/crear-imagen/": "Crear imagen", "/quitar-fondo/": "Quitar fondo", "/borrar-objetos/": "Borrar objetos" }[u]}</a>`).join("")}</nav><button type="button" id="tema" aria-label="Cambiar entre modo claro y oscuro" aria-pressed="false"></button></header>
 <main class="ancho">${p.cuerpo}
 </main>
-<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/herramientas/">Todas las herramientas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><a href="/usos-prohibidos/">Usos prohibidos</a><span data-contacto hidden></span></div></footer>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span>${i === "es" ? `<a href="/herramientas/">Todas las herramientas</a><a href="/blog/">Blog</a><a href="/comparativas/">Comparativas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><a href="/usos-prohibidos/">Usos prohibidos</a>` : `<a href="/privacidad/">Privacidad (en español)</a><a href="/usos-prohibidos/">Usos prohibidos (en español)</a>`}${cambiaIdioma(p.url, i)}<span data-contacto hidden></span></div></footer>
 </body>
 </html>
 `;
+// Versiones en otros idiomas: portada, crear imagen, quitar fondo y borrar objetos.
+const IDIOMAS_WEB = { en: "English", ja: "日本語" };
+const CON_IDIOMAS = ["/", "/crear-imagen/", "/quitar-fondo/", "/borrar-objetos/"];
+const cambiaIdioma = (u, actual) => CON_IDIOMAS.includes(u) ? `<span class="idiomas">${[["es", "Español"], ...Object.entries(IDIOMAS_WEB)].map(([i, n]) => i === actual ? `<b lang="${i}">${n}</b>` : `<a href="${i === "es" ? "" : "/" + i}${u}" lang="${i}" hreflang="${i}">${n}</a>`).join(" ")}</span>` : "";
+const alternas = (u) => CON_IDIOMAS.includes(u) ? ["es", ...Object.keys(IDIOMAS_WEB)].map((i) => `<link rel="alternate" hreflang="${i}" href="${SITIO}${i === "es" ? "" : "/" + i}${u}">`).join("\n") + `\n<link rel="alternate" hreflang="x-default" href="${SITIO}${u}">\n` : "";
+const extranjeras = [];
+for (const i of Object.keys(IDIOMAS_WEB)) {
+  const dic = (await import(`./textos/${i}.mjs`)).default, faltan = new Set();
+  for (const u of CON_IDIOMAS) {
+    const p = paginas.find((x) => x.url === u);
+    // Fuera lo que lleva a páginas que solo están en español.
+    let h = pagina({ ...p, cuerpo: p.cuerpo.replace(/<!--solo-es-->[\s\S]*?<!--\/solo-es-->/g, "") }, i);
+    h = traduce(h, dic, faltan).replace('<html lang="es">', `<html lang="${i}">`).replace('content="es_ES"', `content="${{ en: "en_US", ja: "ja_JP" }[i]}"`)
+      .replace(/href="(\/[^"]*)"/g, (m, r) => { const [b, ...x] = r.split("#"); return CON_IDIOMAS.includes(b) && !m.includes("hreflang") ? `href="/${i}${b}${x.length ? "#" + x[0] : ""}"` : m; })
+      .replace(`<link rel="canonical" href="${SITIO}${u}">`, `<link rel="canonical" href="${SITIO}/${i}${u}">`).replace(`property="og:url" content="${SITIO}${u}"`, `property="og:url" content="${SITIO}/${i}${u}"`)
+      .replace(/<script type="application\/ld\+json">.*?<\/script>/, "").replace(new RegExp(`href="/${i}(/[^"]*)" lang="es"`), 'href="$1" lang="es"');
+    extranjeras.push({ url: `/${i}${u}`, html: h });
+  }
+  if (faltan.size) { console.error(`Faltan ${faltan.size} textos en ${i}`); writeFileSync(`/tmp/faltan-${i}.json`, JSON.stringify([...faltan], null, 0)); }
+}
+for (const e of extranjeras) { mkdirSync("." + e.url, { recursive: true }); writeFileSync("." + e.url + "index.html", e.html); }
 for (const p of paginas) {
   mkdirSync("." + p.url, { recursive: true });
   writeFileSync("." + p.url + "index.html", pagina(p));
 }
 writeFileSync("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paginas.map((p) => `<url><loc>${SITIO}${p.url}</loc></url>`).join("\n")}
+${[...paginas, ...extranjeras].map((p) => `<url><loc>${SITIO}${p.url}</loc></url>`).join("\n")}
 </urlset>
 `);
 writeFileSync("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITIO}/sitemap.xml\n`);

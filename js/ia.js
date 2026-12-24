@@ -1,4 +1,5 @@
 // Pide una imagen al servicio de IA. Las fotos se envían reducidas a 512 px.
+import { idioma, t } from "./comun.js";
 import { SERVICIO_IA } from "./config.js";
 
 const AVISOS = {
@@ -37,6 +38,21 @@ export async function pideIA({ herramienta, texto, fotos = [], proporcion = 1, s
     throw Object.assign(new Error("ia"), { aviso: AVISOS[motivo] || "La IA no ha podido hacerlo. Vuelve a intentarlo." });
   }
   return { blob: await r.blob(), quedan: Number(r.headers.get("x-quedan")) };
+}
+
+// Completa lo que ha escrito la persona para que la IA lo entienda mejor.
+export async function mejoraTexto(campo, boton, para, mensaje) {
+  const texto = campo.value.trim();
+  if (texto.length < 3) { mensaje("Escribe primero una idea, aunque sea corta.", true); return campo.focus(); }
+  const f = new FormData(), antes = boton.textContent;
+  f.append("herramienta", "mejorar"); f.append("para", para); f.append("idioma", idioma); f.append("texto", texto);
+  boton.disabled = true; boton.textContent = t("Mejorando…");
+  try {
+    const r = await fetch(SERVICIO_IA, { method: "POST", body: f }), d = await r.json();
+    if (r.ok) { campo.value = d.texto; mensaje(""); }
+    else mensaje(d.motivo === "persona" ? "Ya has mejorado muchas peticiones hoy. Puedes generar con tu texto." : AVISOS[d.motivo] || "No se ha podido mejorar. Puedes generar con tu texto.", true);
+  } catch { mensaje("No se ha podido conectar. Revisa tu conexión y vuelve a intentarlo.", true); }
+  boton.disabled = false; boton.textContent = antes;
 }
 
 export async function quedan() {
