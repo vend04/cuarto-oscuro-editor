@@ -17,13 +17,23 @@ export const MODELOS = {
     bytes: 14824232,
   },
   borrarCalidad: {
-    url: "https://huggingface.co/AUXOUT-TEAM/agit-lama-inpainting/resolve/5646fb0bbd8887fac005e0bd3be7047f2211f74b/lama_fp16w.onnx",
-    sha: "3000bc2ada170e1a4dc5b1926c9a7cefc3bf66892069cbf7e2a2736cb3ccf84a",
-    bytes: 102527873,
+    url: "/modelos/borrar-calidad.onnx",
+    sha: "e110d92434b7b1d02d91c07d54c90ce688b6bd138db16ddea1756600fad54adc",
+    bytes: 62430278,
   },
   aumentar: {
     url: "/modelos/aumentar.onnx",
     sha: "22626b3ffa4616facdf5f59aa2016cd1269a180b2b533e973eba9ea5fcff303d",
     bytes: 2450229,
+  },
+  colorear: {
+    url: "/modelos/colorear.onnx",
+    sha: "0c7381c23dc1cf6be02a421c5864a0f4744afaba1e6cbddddcab02cdf66b721a",
+    bytes: 78205920,
+  },
+  anime: {
+    url: "/modelos/anime.onnx",
+    sha: "40053b85786721871793ec111b2e8bcb7e0ff2d43a57b961efaf76a70474607a",
+    bytes: 4316756,
   },
 };

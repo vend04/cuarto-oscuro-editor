@@ -17,7 +17,7 @@ if (editor) inicia();
 function inicia() {
   const LADO_MAX = 4096, PIXELES_MAX = 16e6, PESO_MAX = 20 * 1024 * 1024;
   const vista = $("#vista"), pincel = $("#pincel"), antes = $("#antes"), lienzo = $("#lienzo");
-  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: false, nombre: "foto" };
+  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: false, estilo: editor.dataset.estilo || "anime", fuerza: "normal", formato: "1:1", relleno2: "ia", nombre: "foto" };
 
   const crea = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
   const copia = (c) => { const d = crea(c.width, c.height); d.getContext("2d").drawImage(c, 0, 0); return d; };
@@ -40,8 +40,10 @@ function inicia() {
     Object.assign(estado, { original: c, actual: c, historial: [], recorte: null, base: null, nombre: (nombre || "foto").replace(/\.[^.]+$/, "") });
     editor.dataset.fase = "foto";
     mensaje(k < 1 ? `La foto se ha reducido a ${c.width} × ${c.height} para que quepa en la memoria.` : "");
+    if (estado.herramienta === "mejorar") $("#auto").checked = true;
     pinta();
     precarga();
+    previsualiza();
   }
 
   // ---------- Dibujar en pantalla ----------
@@ -64,8 +66,12 @@ function inicia() {
 
   function pintaAntes() {
     const o = estado.original;
-    antes.width = o.width; antes.height = o.height;
-    antes.getContext("2d").drawImage(o, 0, 0);
+    // Si la foto ha cambiado de forma, la original se enseña centrada dentro de la nueva.
+    const a = estado.actual, distinta = Math.abs(o.width / o.height - a.width / a.height) > 0.01;
+    antes.width = distinta ? a.width : o.width; antes.height = distinta ? a.height : o.height;
+    const e = Math.min(antes.width / o.width, antes.height / o.height), g = antes.getContext("2d");
+    g.fillStyle = "#0f0a0b"; if (distinta) g.fillRect(0, 0, antes.width, antes.height);
+    g.drawImage(o, (antes.width - o.width * e) / 2, (antes.height - o.height * e) / 2, o.width * e, o.height * e);
   }
 
   function compara(si) {
@@ -90,6 +96,8 @@ function inicia() {
     for (const b of $$("[data-elige]")) b.setAttribute("aria-pressed", b.dataset.elige === h);
     for (const p of $$("[data-panel]")) p.hidden = p.dataset.panel !== h;
     for (const b of $$("[data-calidad]")) b.setAttribute("aria-pressed", (b.dataset.calidad === "si") === estado.calidad);
+    for (const [k, v] of [["estilo", estado.estilo], ["fuerza", estado.fuerza], ["formato", estado.formato], ["borde", estado.relleno2]])
+      for (const b of $$(`[data-${k}-op]`)) b.setAttribute("aria-pressed", b.dataset[k + "Op"] === v);
     pincel.hidden = h !== "borrar" || !c;
     if (!c) return;
     $("#opciones-fondo").hidden = !estado.recorte;
@@ -114,7 +122,13 @@ function inicia() {
   function precarga() {
     if (estado.ocupado || !estado.actual || navigator.connection?.saveData) return;
     const h = estado.herramienta;
-    despierta().postMessage({ tarea: "precarga", nombre: h === "borrar" && estado.calidad ? "borrarCalidad" : h });
+    const nombre = {
+      fondo: "fondo", aumentar: "aumentar", enfocar: "aumentar", restaurar: "aumentar", colorear: "colorear",
+      borrar: estado.calidad ? "borrarCalidad" : "borrar",
+      estilos: estado.estilo === "anime" && "anime",
+      ampliar: estado.relleno2 === "ia" && "borrarCalidad",
+    }[h];
+    if (nombre) despierta().postMessage({ tarea: "precarga", nombre });
   }
 
   function trabaja(datos, mover = []) {
@@ -154,6 +168,7 @@ function inicia() {
     editor.dataset.fase = "revelando";
     mensaje("");
     progreso("Preparando la herramienta…", null);
+    while (previa) await new Promise((r) => setTimeout(r, 30));
     try { await fn(); }
     catch (e) {
       const t = {
@@ -311,6 +326,129 @@ function inicia() {
     Object.assign(estado, { actual: n, recorte: null, base: null });
   });
 
+  // Trabaja sobre una copia de la foto a otro tamaño y devuelve el lienzo.
+  const reducida = (c, w, h) => {
+    const d = crea(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))), g = d.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    // Para reducir mucho sin dientes de sierra, se baja a mitades.
+    let o = c;
+    while (o.width > d.width * 2) { const m = crea(o.width >> 1, o.height >> 1), q = m.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(o, 0, 0, m.width, m.height); o = m; }
+    g.drawImage(o, 0, 0, d.width, d.height);
+    return d;
+  };
+  const pixeles = (c) => c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+  const lienzoDe = (px, w, h) => { const c = crea(w, h); c.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0); return c; };
+  // Devuelve el resultado al tamaño indicado y conserva la transparencia de la foto de partida.
+  const termina = (r, o, w = o.width, h = o.height) => {
+    const n = reducida(r, w, h), g = n.getContext("2d");
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(o, 0, 0, w, h);
+    return n;
+  };
+  const cambia = (n) => { guarda(); Object.assign(estado, { actual: n, recorte: null, base: null }); };
+
+  async function enfocada(o, divisor) {
+    const k = Math.min(1 / divisor, Math.sqrt(4e6 / (o.width * o.height)));
+    const m = reducida(o, o.width * k, o.height * k), escala = divisor === 4 ? 4 : 2, px = pixeles(m);
+    const r = await trabaja({ tarea: "aumentar", px, ancho: m.width, alto: m.height, escala }, [px.buffer]);
+    return termina(lienzoDe(r.px, m.width * escala, m.height * escala), o);
+  }
+  const enfoca = () => ejecuta(async () => cambia(await enfocada(estado.actual, estado.fuerza === "mucho" ? 4 : 2)));
+
+  async function coloreada(o) {
+    const px = pixeles(o), mini = pixeles(reducida(o, 512, 512));
+    const r = await trabaja({ tarea: "colorear", px, mini, ancho: o.width, alto: o.height }, [px.buffer]);
+    return termina(lienzoDe(r.px, o.width, o.height), o);
+  }
+  const colorea = () => ejecuta(async () => cambia(await coloreada(estado.actual)));
+
+  const restaura = () => ejecuta(async () => {
+    const o = estado.actual, color = $("#restaurar-color").checked;
+    const n = await enfocada(o, 2), px = pixeles(n);
+    const r = await trabaja({ tarea: "ajustar", px, ancho: n.width, alto: n.height, auto: true, luz: 0, contraste: 6, color: 0, nitidez: 0 }, [px.buffer]);
+    const m = termina(lienzoDe(r.px, n.width, n.height), o);
+    // El color va al final, para que el contraste no lo exagere.
+    cambia(color ? await coloreada(m) : m);
+  });
+
+  const aplicaEstilo = () => ejecuta(async () => {
+    const o = estado.actual, anime = estado.estilo === "anime";
+    const k = Math.min(anime ? 4 : 1, (anime ? 1024 : 2000) / Math.max(o.width, o.height));
+    const m = anime ? reducida(o, Math.max(256, Math.round((o.width * k) / 32) * 32), Math.max(256, Math.round((o.height * k) / 32) * 32)) : reducida(o, o.width * k, o.height * k);
+    const px = pixeles(m);
+    const r = await trabaja({ tarea: anime ? "anime" : "estilo", estilo: estado.estilo, px, ancho: m.width, alto: m.height }, [px.buffer]);
+    const c = lienzoDe(r.px, m.width, m.height);
+    const f = Math.max(1, Math.min(m.width, m.height) / Math.min(o.width, o.height));
+    cambia(termina(c, o, Math.round(o.width * f), Math.round(o.height * f)));
+  });
+
+  // Mejorar: vista previa en pequeño mientras se mueven los controles y foto completa al aplicar.
+  const ajustes = () => ({ auto: $("#auto").checked, luz: +$("#a-luz").value, contraste: +$("#a-contraste").value, color: +$("#a-color").value, nitidez: +$("#a-nitidez").value });
+  let previa = 0, pendiente = false;
+  async function previsualiza() {
+    if (estado.ocupado || !estado.actual || estado.herramienta !== "mejorar") return;
+    if (previa) { pendiente = true; return; }
+    previa = 1;
+    const o = estado.actual, k = Math.min(1, 900 / Math.max(o.width, o.height)), m = reducida(o, o.width * k, o.height * k), px = pixeles(m);
+    try {
+      const r = await trabaja({ tarea: "ajustar", px, ancho: m.width, alto: m.height, ...ajustes() }, [px.buffer]);
+      if (estado.actual === o && !estado.ocupado && estado.herramienta === "mejorar") {
+        vista.width = m.width; vista.height = m.height;
+        vista.getContext("2d").drawImage(termina(lienzoDe(r.px, m.width, m.height), m), 0, 0);
+      }
+    } catch {}
+    previa = 0;
+    if (pendiente) { pendiente = false; previsualiza(); }
+  }
+  const mejora = () => ejecuta(async () => {
+    const o = estado.actual, px = pixeles(o);
+    const r = await trabaja({ tarea: "ajustar", px, ancho: o.width, alto: o.height, ...ajustes() }, [px.buffer]);
+    cambia(termina(lienzoDe(r.px, o.width, o.height), o));
+    $("#auto").checked = false;
+    for (const i of $$("#ajustes input[type=range]")) i.value = 0;
+  });
+
+  // Ampliar los bordes: coloca la foto en un lienzo con otra forma y rellena lo que falta.
+  const amplia = () => {
+    const o = estado.actual;
+    if (!o) return;
+    const [a, b] = estado.formato.split(":").map(Number), ar = a / b;
+    let W = o.width, H = o.height;
+    if (W / H < ar) W = Math.round(H * ar); else H = Math.round(W / ar);
+    if (Math.abs(W - o.width) < 4 && Math.abs(H - o.height) < 4) return mensaje("La foto ya tiene ese formato. Elige otro.", true);
+    if (W * H > PIXELES_MAX) return mensaje("El resultado sería demasiado grande para la memoria. Elige otro formato.", true);
+    ejecuta(async () => {
+      const x = Math.round((W - o.width) / 2), y = Math.round((H - o.height) / 2), n = crea(W, H), g = n.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      if (estado.relleno2 === "ia") {
+        const c = crea(W, H), q = c.getContext("2d");
+        q.fillStyle = "#777"; q.fillRect(0, 0, W, H); q.drawImage(o, x, y);
+        const m = new Uint8Array(512 * 512), px0 = (x / W) * 512, py0 = (y / H) * 512;
+        for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) m[j * 512 + i] = i >= Math.ceil(px0) + (x ? 2 : 0) && i < Math.floor(512 - px0) - (x ? 2 : 0) && j >= Math.ceil(py0) + (y ? 2 : 0) && j < Math.floor(512 - py0) - (y ? 2 : 0) ? 255 : 0;
+        const r = await trabaja({ tarea: "borrar", calidad: true, zonas: [{ px: pixeles(reducida(c, 512, 512)), mascara: m }] });
+        g.drawImage(lienzoDe(r.salidas[0], 512, 512), 0, 0, W, H);
+      } else {
+        const f = reducida(o, o.width / Math.max(1, Math.max(o.width, o.height) / 40), o.height / Math.max(1, Math.max(o.width, o.height) / 40));
+        const e = Math.max(W / f.width, H / f.height) * 1.15;
+        let k = f;
+        for (let t = f.width * 2; t < W; t *= 2) { const z = crea(t, Math.round((t * f.height) / f.width)), v = z.getContext("2d"); v.imageSmoothingQuality = "high"; v.drawImage(k, 0, 0, z.width, z.height); k = z; }
+        g.drawImage(k, (W - f.width * e) / 2, (H - f.height * e) / 2, f.width * e, f.height * e);
+      }
+      // La foto original se pega encima, con un borde suave para que no se note la unión.
+      const t = copia(o), d = t.getContext("2d"), s = estado.relleno2 === "ia" ? Math.max(3, Math.round(Math.max(W, H) / 110)) : 0;
+      if (s) {
+        d.globalCompositeOperation = "destination-out";
+        for (const [x0, y0, x1, y1, rx, ry, rw, rh, si] of [[0, 0, s, 0, 0, 0, s, t.height, x], [t.width, 0, t.width - s, 0, t.width - s, 0, s, t.height, x], [0, 0, 0, s, 0, 0, t.width, s, y], [0, t.height, 0, t.height - s, 0, t.height - s, t.width, s, y]]) if (si) {
+          const l = d.createLinearGradient(x0, y0, x1, y1);
+          l.addColorStop(0, "#000"); l.addColorStop(1, "#0000");
+          d.fillStyle = l; d.fillRect(rx, ry, rw, rh);
+        }
+      }
+      g.drawImage(t, x, y);
+      cambia(n);
+    });
+  };
+
   // ---------- Pincel ----------
   let ultimo = null;
   const punto = (ev) => { const r = pincel.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * pincel.width, ((ev.clientY - r.top) / r.height) * pincel.height, pincel.width / r.width]; };
@@ -340,10 +478,19 @@ function inicia() {
   editor.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) abre(f, f.name); });
   addEventListener("paste", (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/")); if (f) abre(f, "foto"); });
 
-  $$("[data-elige]").forEach((b) => b.addEventListener("click", () => { if (estado.ocupado) return; estado.herramienta = b.dataset.elige; mensaje(""); compara(false); paneles(); precarga(); }));
+  $$("[data-elige]").forEach((b) => b.addEventListener("click", () => { if (estado.ocupado) return; estado.herramienta = b.dataset.elige; mensaje(""); compara(false); if (estado.actual) pinta(); else paneles(); precarga(); previsualiza(); }));
   $("#hacer-fondo").addEventListener("click", quitaFondo);
   $("#hacer-borrar").addEventListener("click", borraMarcado);
   $("#hacer-aumentar").addEventListener("click", aumenta);
+  $("#hacer-enfocar").addEventListener("click", enfoca);
+  $("#hacer-colorear").addEventListener("click", colorea);
+  $("#hacer-restaurar").addEventListener("click", restaura);
+  $("#hacer-estilo").addEventListener("click", aplicaEstilo);
+  $("#hacer-mejorar").addEventListener("click", mejora);
+  $("#hacer-ampliar").addEventListener("click", amplia);
+  $("#ajustes").addEventListener("input", previsualiza);
+  for (const [k, campo] of [["estilo", "estilo"], ["fuerza", "fuerza"], ["formato", "formato"], ["borde", "relleno2"]])
+    $$(`[data-${k}-op]`).forEach((b) => b.addEventListener("click", () => { estado[campo] = b.dataset[k + "Op"]; mensaje(""); paneles(); precarga(); }));
   $("#limpiar").addEventListener("click", () => pincel.getContext("2d").clearRect(0, 0, pincel.width, pincel.height));
   $$("[data-escala]").forEach((b) => b.addEventListener("click", () => { estado.escala = +b.dataset.escala; paneles(); }));
   $$("[data-calidad]").forEach((b) => b.addEventListener("click", () => { estado.calidad = b.dataset.calidad === "si"; paneles(); precarga(); }));
@@ -356,7 +503,7 @@ function inicia() {
     try { estado.imagenFondo = await createImageBitmap(f); cambiaRelleno("imagen"); } catch { mensaje("No se puede abrir este archivo. Usa una foto en JPG, PNG o WebP.", true); }
   });
   $("#cancelar").addEventListener("click", () => cancelar());
-  $("#deshacer").addEventListener("click", () => { if (estado.ocupado || !estado.historial.length) return; Object.assign(estado, estado.historial.pop()); mensaje(""); pinta(); });
+  $("#deshacer").addEventListener("click", () => { if (estado.ocupado || !estado.historial.length) return; Object.assign(estado, estado.historial.pop()); mensaje(""); pinta(); previsualiza(); });
   $("#comparar").addEventListener("click", () => compara(antes.hidden));
   $("#corte").addEventListener("input", (e) => lienzo.style.setProperty("--corte", e.target.value + "%"));
   $("#descargar").addEventListener("click", () => {

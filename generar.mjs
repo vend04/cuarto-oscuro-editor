@@ -4,16 +4,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 // Dirección de la web. Si cambia, corrígela aquí y vuelve a generar las páginas.
 const SITIO = "https://cuarto-oscuro-editor.vercel.app";
 
-const HERR = {
-  fondo: { url: "/quitar-fondo/", nombre: "Quitar fondo" },
-  borrar: { url: "/borrar-objetos/", nombre: "Borrar objetos" },
-  aumentar: { url: "/aumentar-resolucion/", nombre: "Aumentar resolución" },
-};
+const PESTANAS = { fondo: "Quitar fondo", borrar: "Borrar", mejorar: "Mejorar", enfocar: "Enfocar", aumentar: "Aumentar", colorear: "Colorear", restaurar: "Restaurar", estilos: "Estilos", ampliar: "Ampliar" };
 
-const editor = (h) => `
-<div id="editor" data-herramienta="${h}" data-fase="vacio">
+const op = (grupo, valores) => `<div class="fila">${valores.map(([v, n]) => `<button type="button" data-${grupo}-op="${v}">${n}</button>`).join("")}</div>`;
+const tira = (id, n, min, max, v = 0) => `<label class="campo">${n}<input class="tira" id="${id}" type="range" min="${min}" max="${max}" value="${v}"></label>`;
+
+const editor = (h, estilo) => `
+<div id="editor" data-herramienta="${h}"${estilo ? ` data-estilo="${estilo}"` : ""} data-fase="vacio">
   <div class="pestanas" role="group" aria-label="Herramientas">
-    ${Object.entries(HERR).map(([k, v]) => `<button type="button" data-elige="${k}" aria-pressed="${k === h}">${v.nombre}</button>`).join("\n      ")}
+    ${Object.entries(PESTANAS).map(([k, v]) => `<button type="button" data-elige="${k}" aria-pressed="${k === h}">${v}</button>`).join("\n      ")}
   </div>
   <div class="mesa">
     <div class="vacio sin-foto">
@@ -74,6 +73,42 @@ const editor = (h) => `
       <p id="nota-aumentar"></p>
       <button class="principal" type="button" id="hacer-aumentar">Aumentar resolución</button>
     </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> Equilibrar la luz sola</label>
+        ${tira("a-luz", "Luz", -50, 50)}
+        ${tira("a-contraste", "Contraste", -50, 50)}
+        ${tira("a-color", "Color", -70, 70)}
+        ${tira("a-nitidez", "Nitidez", 0, 100)}
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">Aplicar</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>¿Cómo de borrosa está?</p>
+      ${op("fuerza", [["normal", "Un poco"], ["mucho", "Mucho"]])}
+      <button class="principal" type="button" id="hacer-enfocar">Enfocar la foto</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>Pone color a fotos en blanco y negro. La primera vez carga unos <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">Poner color</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>Limpia, enfoca y recupera el contraste de una foto antigua.</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> Ponerle también color</label>
+      <button class="principal" type="button" id="hacer-restaurar">Restaurar la foto</button>
+      <p>Para rayas y manchas, usa después «Borrar».</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      ${op("estilo", [["anime", "Anime"], ["lapiz", "Lápiz"], ["colores", "Lápices de color"], ["comic", "Cómic"], ["videojuego", "Videojuego"]])}
+      <button class="principal" type="button" id="hacer-estilo">Aplicar el estilo</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>Formato nuevo:</p>
+      ${op("formato", [["1:1", "1:1"], ["4:5", "4:5"], ["9:16", "9:16"], ["16:9", "16:9"], ["3:2", "3:2"]])}
+      <p>Rellenar los bordes con:</p>
+      ${op("borde", [["ia", "IA"], ["desenfocado", "Foto desenfocada"]])}
+      <button class="principal" type="button" id="hacer-ampliar">Ampliar la foto</button>
+    </div>
     <div class="trabajando panel-t">
       <p id="estado" role="status"></p>
       <progress id="barra" max="1" aria-labelledby="estado"></progress>
@@ -96,68 +131,154 @@ const editor = (h) => `
 </div>
 <noscript><p class="nota">El editor necesita JavaScript. Actívalo en tu navegador para usarlo.</p></noscript>`;
 
-const EJ = {
-  fondo: ["cafe.jpg", "cafe-sin-fondo.webp", "Una taza de café sobre una mesa", "La misma taza sin fondo", "La mesa desaparece y la taza queda recortada.", "recorte"],
-  borrar: ["borrar-antes.webp", "borrar-despues.webp", "Una taza de café con una cucharilla", "La misma taza sin la cucharilla", "La cucharilla se borra y el plato se completa."],
-  aumentar: ["ojo-antes.webp", "ojo-despues.webp", "El ojo de un gato, borroso", "El mismo ojo, más nítido", "El pelo y el ojo ganan detalle al pasar a 4x."],
-};
-const ejemplo = (k, enlaza) => {
-  const [a, b, x, y, t, c] = EJ[k];
-  return `<figure><div class="pareja"><img src="/fotos/${a}" alt="${x}" loading="lazy" width="600" height="400"><img${c ? ` class="${c}"` : ""} src="/fotos/${b}" alt="${y}" loading="lazy" width="600" height="400"></div><figcaption>${enlaza ? `<a href="${HERR[k].url}">${HERR[k].nombre}.</a> ` : ""}${t}</figcaption></figure>`;
-};
-const preguntas = (l) => `<section><h2>Preguntas frecuentes</h2>${l.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>`;
-const PRIV = ["¿Dónde va mi foto?", "A ningún sitio. La IA se descarga en tu navegador y trabaja en tu propio dispositivo. La foto no se envía ni se guarda en ningún servidor."];
-const GRATIS = ["¿Es gratis?", "Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua."];
-
-function herramienta(k, d) {
-  const otras = Object.keys(HERR).filter((x) => x !== k);
-  return { url: HERR[k].url, titulo: d.titulo, desc: d.desc, cuerpo: `
-<div class="entrada"><h1>${d.h1}</h1><p>${d.frase}</p></div>
-${editor(k)}
-<section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos">${d.pasos.map((p) => `<li>${p}</li>`).join("")}</ol></div>
-<div>${ejemplo(k)}</div></section>
-<section><h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul></section>
-${preguntas([GRATIS, PRIV, ...d.faq])}
-<section><h2>Otras herramientas</h2><div class="ejemplos">${otras.map((o) => ejemplo(o, true)).join("")}</div></section>` };
-}
-
-const paginas = [
-  { url: "/", titulo: "Editor de fotos con IA, gratis y sin registro | Cuarto oscuro", desc: "Quita el fondo, borra objetos y aumenta la resolución de tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.", cuerpo: `
-<div class="entrada"><h1>Edita tus fotos con IA sin subirlas a ningún sitio</h1><p>Quita el fondo, borra lo que sobra y aumenta la resolución. Gratis, sin registro y sin límite de fotos.</p></div>
-${editor("fondo")}
-<section><h2>Qué puedes hacer</h2><div class="ejemplos">${["fondo", "borrar", "aumentar"].map((k) => ejemplo(k, true)).join("")}</div></section>
-<section class="dos"><div><h2>Por qué es gratis</h2><p>La IA funciona en tu móvil u ordenador, no en un servidor nuestro. Como no pagamos por cada foto, tú tampoco. La primera vez tarda un poco en cargar y después va mucho más rápido.</p></div>
-<div><h2>Lo que viene</h2><p>Estamos preparando más herramientas: mejorar y enfocar fotos, colorear y restaurar fotos antiguas, ampliar los bordes, cambiar de peinado o de ropa, y crear imágenes desde un texto.</p></div></section>
-${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Por qué tarda la primera vez?", "Porque el navegador carga la herramienta: unos 46 MB para quitar fondos, 15 MB para borrar objetos (103 MB en mejor calidad) y 3 MB para aumentar la resolución, además del motor que las ejecuta. No instalas nada, y cada una se carga solo cuando la usas."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}` },
-  herramienta("fondo", { titulo: "Quitar el fondo de una foto con IA, gratis | Cuarto oscuro", desc: "Quita el fondo de tus fotos gratis y descárgalas en PNG transparente, con otro color o con otro fondo. Sin registro y sin subir la foto.", h1: "Quita el fondo de tu foto", frase: "Descárgala en PNG transparente o ponle un color, otra foto o el fondo desenfocado.",
+// Cada herramienta: página, foto de antes y después, y textos.
+const T = {
+  fondo: { tab: "fondo", grupo: "Eliminar", url: "/quitar-fondo/", nombre: "Quitar fondo", ej: ["cafe.jpg", "cafe-sin-fondo.webp", "Una taza de café sobre una mesa", "La misma taza sin fondo", "La mesa desaparece y la taza queda recortada.", 1],
+    titulo: "Quitar el fondo de una foto con IA, gratis", desc: "Quita el fondo de tus fotos gratis y descárgalas en PNG transparente. Sin registro y sin subir la foto.", h1: "Quita el fondo de tu foto", frase: "Descárgala en PNG transparente o ponle un color, otra foto o el fondo desenfocado.",
     pasos: ["Elige una foto en JPG, PNG o WebP.", "Pulsa «Quitar el fondo» y espera al recorte.", "Elige qué poner detrás y descárgala."],
     consejos: ["Funciona mejor si el protagonista destaca sobre el fondo y hay buena luz.", "El pelo suelto, el cristal y las sombras son lo más difícil de recortar.", "Descarga en PNG para conservar la transparencia. En JPG, el fondo se vuelve blanco."],
-    faq: [["¿En qué formato se descarga?", "En PNG con el fondo transparente, o en JPG si le pones un fondo."], ["¿Baja la calidad de la foto?", "No. La foto conserva su tamaño, hasta 16 megapíxeles. Las más grandes se reducen un poco al abrirlas."]] }),
-  herramienta("borrar", { titulo: "Borrar objetos de una foto con IA, gratis | Cuarto oscuro", desc: "Pinta sobre lo que sobra en tu foto y la IA lo borra y rellena el hueco. Gratis, sin registro y sin subir la foto.", h1: "Borra lo que sobra en tu foto", frase: "Pinta por encima de un objeto, un cable o una mancha y la IA rellena el hueco.",
+    faq: [["¿En qué formato se descarga?", "En PNG con el fondo transparente, o en JPG si le pones un fondo."], ["¿Baja la calidad de la foto?", "No. La foto conserva su tamaño, hasta 16 megapíxeles. Las más grandes se reducen un poco al abrirlas."]] },
+  cambiarFondo: { tab: "fondo", grupo: "Eliminar", url: "/cambiar-fondo/", nombre: "Cambiar fondo", ej: ["cafe.jpg", "cambiar-fondo.webp", "Una taza de café sobre una mesa", "La misma taza sobre un fondo de color", "La misma taza, sobre un fondo de color."],
+    titulo: "Cambiar el fondo de una foto con IA, gratis", desc: "Cambia el fondo de tu foto por un color, otra imagen o el fondo desenfocado. Gratis y sin registro.", h1: "Cambia el fondo de tu foto", frase: "Recorta al protagonista y ponle detrás un color, otra foto o el mismo fondo desenfocado.",
+    pasos: ["Elige tu foto y pulsa «Quitar el fondo».", "Escoge blanco, un color, desenfocado u otra foto.", "Prueba varios fondos sin volver a empezar y descarga el que más te guste."],
+    consejos: ["Para vender en internet, el blanco es el más seguro.", "Si usas otra foto de fondo, elige una con una luz parecida.", "«Desenfocado» imita el efecto retrato de una cámara."],
+    faq: [["¿Puedo usar una foto mía como fondo?", "Sí. Pulsa «Otra foto» y elígela. Se ajusta sola al tamaño."], ["¿Tengo que recortar otra vez para probar otro fondo?", "No. El recorte se guarda y cambias de fondo al momento."]] },
+  borrar: { tab: "borrar", grupo: "Eliminar", url: "/borrar-objetos/", nombre: "Borrar objetos", ej: ["borrar-antes.webp", "borrar-despues.webp", "Una taza de café con una cucharilla", "La misma taza sin la cucharilla", "La cucharilla se borra y el plato se completa."],
+    titulo: "Borrar objetos de una foto con IA, gratis", desc: "Pinta sobre lo que sobra en tu foto y la IA lo borra y rellena el hueco. Gratis, sin registro y sin subir la foto.", h1: "Borra lo que sobra en tu foto", frase: "Pinta por encima de un objeto, un cable o un cartel y la IA rellena el hueco.",
     pasos: ["Elige una foto y ajusta el tamaño del pincel.", "Pinta por encima de lo que quieres borrar.", "Pulsa «Borrar lo pintado». Si queda algún resto, repite sobre él."],
-    consejos: ["Pinta un poco más allá del borde e incluye la sombra del objeto.", "Usa «Mejor calidad» si el objeto es grande o toca otras cosas. «Rápido» basta para manchas y detalles pequeños.", "Si hay varias cosas que borrar, puedes hacerlo de una en una."],
-    faq: [["¿Puedo borrar varias cosas a la vez?", "Sí. Pinta sobre todas ellas y se rellenan en la misma pasada."], ["¿Puedo quitar una marca de agua?", "Solo en fotos tuyas o si tienes permiso de quien la hizo."]] }),
-  herramienta("aumentar", { titulo: "Aumentar la resolución de una foto con IA, gratis | Cuarto oscuro", desc: "Aumenta tus fotos 2x o 4x con IA y recupera nitidez. Gratis, sin registro y sin subir la foto.", h1: "Aumenta la resolución de tu foto", frase: "Haz tus fotos 2 o 4 veces más grandes, con bordes más limpios y más detalle.",
-    pasos: ["Elige la foto que se ve pequeña o borrosa.", "Escoge 2x o 4x.", "Pulsa «Aumentar resolución» y descárgala cuando termine."],
-    consejos: ["Está pensada para fotos pequeñas. Las de una cámara o un móvil reciente ya tienen resolución de sobra.", "Deja la pestaña abierta mientras trabaja: las fotos medianas pueden tardar varios minutos.", "La IA inventa el detalle que falta. En textos y caras muy pequeñas puede equivocarse."],
-    faq: [["¿Cuál es el tamaño máximo?", "El resultado puede llegar a 16 megapíxeles, el máximo que aguantan muchos móviles."], ["¿Por qué tarda más que las otras herramientas?", "Porque trabaja la foto trozo a trozo. En ordenadores con una tarjeta gráfica compatible va mucho más rápido."]] }),
-  { url: "/como-funciona/", titulo: "Cómo funciona | Cuarto oscuro", desc: "Cómo edita tus fotos Cuarto oscuro sin subirlas a un servidor, qué se descarga y qué modelos de IA usa.", cuerpo: `
-<article class="texto"><h1>Cómo funciona</h1><p>Cuarto oscuro edita tus fotos dentro del navegador. En vez de enviar la foto a un servidor con IA, descarga la IA a tu dispositivo.</p>
-<h2>Qué se descarga</h2><p>Cada herramienta se carga la primera vez que eliges una foto para ella y queda guardada en el navegador. Si borras los datos de navegación, se descargará otra vez.</p>
-<h2>Límites</h2><ul class="lista"><li>Archivos de hasta 20 MB y resultados de hasta 16 megapíxeles.</li><li>No hay límite de fotos.</li><li>La velocidad depende de tu dispositivo.</li></ul>
-<h2>Modelos y créditos</h2><ul class="lista"><li><strong>Quitar fondo:</strong> <a href="https://github.com/xuebinqin/DIS">IS-Net</a>, licencia Apache 2.0.</li><li><strong>Borrar objetos:</strong> <a href="https://github.com/Picsart-AI-Research/MI-GAN">MI-GAN</a>, licencia MIT, y <a href="https://github.com/advimman/lama">LaMa</a>, licencia Apache 2.0.</li><li><strong>Aumentar resolución:</strong> <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, licencia BSD 3-Clause.</li><li><strong>Motor:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, licencia MIT.</li><li><strong>Letra:</strong> <a href="https://github.com/Familjen-Sthlm/Familjen-Grotesk">Familjen Grotesk</a>, licencia OFL 1.1.</li><li><strong>Fotos de prueba:</strong> dominio público (CC0), de Rachel Michetti, Stéfan van der Walt y SpaceX.</li></ul></article>` },
-  { url: "/privacidad/", titulo: "Privacidad | Cuarto oscuro", desc: "Qué pasa con tus fotos y tus datos en Cuarto oscuro.", cuerpo: `
+    consejos: ["Pinta un poco más allá del borde e incluye la sombra del objeto.", "Usa «Mejor calidad» si el objeto es grande o toca otras cosas.", "Si hay muchas cosas que borrar, ve poco a poco."],
+    faq: [["¿Puedo borrar varias cosas a la vez?", "Sí. Pinta sobre todas ellas y se rellenan en la misma pasada."]] },
+  magico: { tab: "borrar", grupo: "Eliminar", url: "/borrador-magico/", nombre: "Borrador mágico", ej: ["cohete.jpg", "magico.webp", "Un cohete con torres a los lados", "El cohete sin una de las torres", "Una torre desaparece y queda solo el cielo."],
+    titulo: "Borrador mágico para fotos, gratis", desc: "Pasa el borrador mágico por tu foto y haz desaparecer lo que no quieras ver. Gratis y sin registro.", h1: "Borrador mágico para tus fotos", frase: "Pasa el dedo o el ratón por encima y desaparece, como si nunca hubiera estado.",
+    pasos: ["Abre tu foto.", "Pasa el borrador por encima de lo que molesta.", "Pulsa «Borrar lo pintado» y compara el antes y el después."],
+    consejos: ["En el móvil, usa un pincel pequeño y ve por partes.", "Los cielos, paredes y suelos son los que mejor quedan.", "¿No te convence? Pulsa «Deshacer» y pinta una zona algo mayor."],
+    faq: [["¿En qué se diferencia de borrar objetos?", "Es la misma herramienta. Mucha gente la conoce con este nombre."]] },
+  marca: { tab: "borrar", grupo: "Eliminar", url: "/quitar-marca-agua/", nombre: "Quitar marcas de agua", ej: ["marca-antes.webp", "marca-despues.webp", "Un gato con la palabra MUESTRA encima", "El mismo gato sin el texto", "El texto se borra y el pelo se reconstruye."],
+    titulo: "Quitar marcas de agua, fechas y textos de tus fotos, gratis", desc: "Borra la marca de agua, la fecha o un texto de tus propias fotos. Gratis, sin registro y sin subirlas.", h1: "Quita marcas de agua, fechas y textos", frase: "Para fotos tuyas o con permiso: la fecha de la cámara, el logo de una app o tu propia marca antigua.",
+    pasos: ["Elige una foto tuya.", "Pinta sobre las letras o el logo.", "Pulsa «Borrar lo pintado» y descárgala."],
+    consejos: ["En textos finos, pinta solo las letras y no todo el rectángulo.", "«Mejor calidad» respeta más la textura que hay debajo.", "Los textos sobre caras son los más difíciles."],
+    faq: [["¿Puedo quitar la marca de una foto de otra persona?", "Solo si tienes permiso de quien la hizo. Quitarla sin permiso puede ser ilegal."]] },
+  piel: { tab: "borrar", grupo: "Eliminar", url: "/quitar-imperfecciones/", nombre: "Quitar imperfecciones", 
+    titulo: "Quitar granos y manchas de una foto, gratis", desc: "Borra granos, motas y pequeñas marcas de tus fotos conservando la textura. Gratis y sin registro.", h1: "Quita imperfecciones de tus fotos", frase: "Toca un grano, una mota de polvo o una mancha y desaparece, sin difuminar el resto de la foto.",
+    pasos: ["Abre la foto y elige un pincel pequeño.", "Toca encima de cada marca.", "Pulsa «Borrar lo pintado»."],
+    consejos: ["Pinta solo la marca: cuanto menos toques, más natural queda.", "El modo «Rápido» es suficiente para detalles pequeños.", "También sirve para motas de polvo en fotos escaneadas."],
+    faq: [["¿Alisa la piel de toda la cara?", "No. Solo cambia lo que pintas, así que la piel conserva su textura."]] },
+  mejorar: { tab: "mejorar", grupo: "Mejorar y restaurar", url: "/mejorar-foto/", nombre: "Mejorar foto", ej: ["mejorar-antes.webp", "mejorar-despues.webp", "Una taza de café apagada y oscura", "La misma foto con mejor luz y color", "La foto gana luz, contraste y color."],
+    titulo: "Mejorar una foto gratis: luz, color y nitidez", desc: "Mejora la luz, el contraste, el color y la nitidez de tus fotos con un clic. Gratis y sin registro.", h1: "Mejora tu foto en un clic", frase: "La luz se equilibra sola al abrirla. Después ajusta el color, el contraste y la nitidez a tu gusto.",
+    pasos: ["Abre tu foto: verás la mejora automática al momento.", "Mueve los controles hasta que te guste.", "Pulsa «Aplicar» y descárgala."],
+    consejos: ["Un poco de contraste y de color suele bastar.", "Demasiada nitidez saca ruido en fotos de noche.", "Si la foto ya está bien de luz, desmarca «Equilibrar la luz sola»."],
+    faq: [["¿Se ve el resultado antes de aplicarlo?", "Sí, la foto cambia mientras mueves los controles."]] },
+  enfocar: { tab: "enfocar", grupo: "Mejorar y restaurar", url: "/enfocar-foto/", nombre: "Enfocar foto", ej: ["enfocar-antes.webp", "enfocar-despues.webp", "Un gato borroso", "El mismo gato, nítido", "Los ojos y los bigotes vuelven a verse nítidos."],
+    titulo: "Enfocar una foto borrosa con IA, gratis", desc: "Recupera la nitidez de una foto borrosa o desenfocada con IA. Gratis, sin registro y sin subirla.", h1: "Enfoca una foto borrosa", frase: "La IA redibuja los bordes y las texturas para que la foto vuelva a verse nítida.",
+    pasos: ["Elige la foto borrosa.", "Indica si está un poco o muy borrosa.", "Pulsa «Enfocar la foto» y compara."],
+    consejos: ["Funciona mejor con un desenfoque suave que con fotos muy movidas.", "Si «Un poco» no basta, deshaz y prueba «Mucho».", "En caras muy pequeñas la IA puede inventar rasgos."],
+    faq: [["¿Cambia el tamaño de la foto?", "No. Para hacerla más grande usa «Aumentar»."]] },
+  aumentar: { tab: "aumentar", grupo: "Mejorar y restaurar", url: "/aumentar-resolucion/", nombre: "Aumentar resolución", ej: ["ojo-antes.webp", "ojo-despues.webp", "El ojo de un gato, borroso", "El mismo ojo, más nítido", "El pelo y el ojo ganan detalle al pasar a 4x."],
+    titulo: "Aumentar la resolución de una foto con IA, gratis", desc: "Aumenta tus fotos 2x o 4x con IA y recupera nitidez. Gratis, sin registro y sin subir la foto.", h1: "Aumenta la resolución de tu foto", frase: "Haz tus fotos 2 o 4 veces más grandes, con bordes más limpios y más detalle.",
+    pasos: ["Elige la foto que se ve pequeña.", "Escoge 2x o 4x.", "Pulsa «Aumentar resolución» y descárgala cuando termine."],
+    consejos: ["Está pensada para fotos pequeñas. Las de un móvil reciente ya tienen resolución de sobra.", "Deja la pestaña abierta mientras trabaja: las fotos medianas pueden tardar varios minutos.", "La IA inventa el detalle que falta. En textos y caras muy pequeñas puede equivocarse."],
+    faq: [["¿Cuál es el tamaño máximo?", "El resultado puede llegar a 16 megapíxeles, el máximo que aguantan muchos móviles."], ["¿Por qué tarda más que las otras herramientas?", "Porque trabaja la foto trozo a trozo. En ordenadores con una tarjeta gráfica compatible va mucho más rápido."]] },
+  restaurar: { tab: "restaurar", grupo: "Mejorar y restaurar", url: "/restaurar-fotos/", nombre: "Restaurar fotos", ej: ["restaurar-antes.webp", "restaurar-despues.webp", "Una foto antigua, borrosa y descolorida", "La misma foto, limpia y con color", "Una foto gastada recupera nitidez, contraste y color."],
+    titulo: "Restaurar fotos antiguas con IA, gratis", desc: "Recupera fotos antiguas: más nitidez, más contraste y color si quieres. Gratis y sin que la foto salga de tu dispositivo.", h1: "Restaura tus fotos antiguas", frase: "Limpia el grano, recupera el contraste y, si quieres, ponle color. Tus recuerdos no salen de tu dispositivo.",
+    pasos: ["Escanea la foto o hazle una foto con buena luz.", "Marca si quieres ponerle color y pulsa «Restaurar la foto».", "Usa «Borrar» para las rayas y las manchas."],
+    consejos: ["Al fotografiarla, evita los reflejos y ponte justo encima.", "Restaura primero y quita las rayas después.", "Los colores son una propuesta de la IA, no los reales."],
+    faq: [["¿Quita las rayas sola?", "No. Pinta sobre ellas en «Borrar» y la IA las rellena."], ["¿Puede cambiar las caras?", "En caras pequeñas o muy borrosas puede inventar algún rasgo. Guarda siempre la original."]] },
+  colorear: { tab: "colorear", grupo: "Mejorar y restaurar", url: "/colorear-fotos/", nombre: "Colorear fotos", ej: ["colorear-antes.webp", "colorear-despues.webp", "Una taza de café en blanco y negro", "La misma foto en color", "El color lo ha puesto la IA, a partir de la foto en gris."],
+    titulo: "Colorear fotos en blanco y negro con IA, gratis", desc: "Pon color a tus fotos en blanco y negro con IA. Gratis, sin registro y sin subirlas.", h1: "Pon color a tus fotos en blanco y negro", frase: "La IA reconoce lo que hay en la foto y propone colores naturales, sin tocar el detalle.",
+    pasos: ["Elige una foto en blanco y negro.", "Pulsa «Poner color».", "Si quieres, ajusta el tono en «Mejorar»."],
+    consejos: ["Las fotos con buen contraste dan colores más vivos.", "La piel, el cielo y las plantas suelen salir muy bien.", "Los colores de la ropa o de los objetos pueden no ser los reales."],
+    faq: [["¿Funciona con fotos en color?", "Sí. Ignora sus colores y propone otros nuevos."]] },
+  anime: { tab: "estilos", estilo: "anime", grupo: "Transformar", url: "/foto-a-anime/", nombre: "Foto a anime", ej: ["gato.jpg", "anime.webp", "La foto de un gato", "El gato en estilo anime", "Un gato convertido en dibujo."],
+    titulo: "Convertir una foto en anime con IA, gratis", desc: "Convierte tu foto en un dibujo de estilo anime. Gratis, sin registro y sin subir la foto.", h1: "Convierte tu foto en anime", frase: "Retratos, mascotas y paisajes con aspecto de dibujo pintado a mano.",
+    pasos: ["Elige una foto.", "Deja marcado «Anime» y pulsa «Aplicar el estilo».", "Prueba los otros estilos si te apetece."],
+    consejos: ["Los retratos de cerca son los que mejor quedan.", "Las fotos con poca luz salen más apagadas: mejóralas antes.", "Prueba a quitar el fondo primero para hacerte un avatar."],
+    faq: [["¿Sirve para fotos de grupo?", "Sí, aunque las caras pequeñas pierden detalle."]] },
+  boceto: { tab: "estilos", estilo: "lapiz", grupo: "Transformar", url: "/foto-a-boceto/", nombre: "Foto a boceto", ej: ["gato.jpg", "boceto.webp", "La foto de un gato", "El gato dibujado a lápiz", "La foto pasa a ser un dibujo a lápiz."],
+    titulo: "Convertir una foto en dibujo a lápiz, gratis", desc: "Convierte tu foto en un boceto a lápiz o con lápices de color. Gratis y sin registro.", h1: "Convierte tu foto en un dibujo a lápiz", frase: "En blanco y negro o con lápices de color, listo en segundos.",
+    pasos: ["Elige una foto.", "Escoge «Lápiz» o «Lápices de color».", "Pulsa «Aplicar el estilo» y descárgalo."],
+    consejos: ["Las fotos con líneas claras dan los mejores dibujos.", "Quita el fondo antes para que quede solo la figura.", "Si lo vas a imprimir, aumenta después la resolución."],
+    faq: [["¿Puedo imprimirlo para colorear?", "Sí. El modo «Lápiz» deja el fondo casi blanco."]] },
+  juego: { tab: "estilos", estilo: "videojuego", grupo: "Transformar", url: "/filtro-videojuego/", nombre: "Estilo videojuego", ej: ["cafe.jpg", "videojuego.webp", "La foto de una taza de café", "La taza con aspecto de videojuego", "Colores planos y contornos marcados."],
+    titulo: "Filtro de videojuego y cómic para fotos, gratis", desc: "Dale a tu foto el aspecto de la portada de un videojuego o de un cómic. Gratis y sin registro.", h1: "Tu foto con aspecto de videojuego", frase: "Colores planos, contraste fuerte y contornos marcados, como en una pantalla de carga.",
+    pasos: ["Elige una foto con buena luz.", "Escoge «Videojuego» o «Cómic».", "Pulsa «Aplicar el estilo»."],
+    consejos: ["Funciona muy bien con coches, calles y retratos de medio cuerpo.", "«Cómic» marca más las líneas negras.", "Sube un poco el color en «Mejorar» para un resultado más llamativo."],
+    faq: [["¿Inventa objetos o cambia la cara?", "No. Redibuja lo que ya hay en la foto."]] },
+  ampliar: { tab: "ampliar", grupo: "Transformar", url: "/ampliar-foto/", nombre: "Ampliar bordes", ej: ["cafe.jpg", "ampliar.webp", "Una taza de café en horizontal", "La misma foto en vertical, con más mesa", "De horizontal a vertical, sin recortar nada.", 2],
+    titulo: "Ampliar los bordes de una foto con IA, gratis", desc: "Cambia el formato de tu foto sin recortarla: la IA inventa lo que falta alrededor. Gratis y sin registro.", h1: "Amplía los bordes de tu foto", frase: "Pasa de horizontal a vertical, o a cuadrada, sin recortar. La IA continúa el fondo.",
+    pasos: ["Elige la foto y el formato nuevo.", "Escoge si rellenar con IA o con la foto desenfocada.", "Pulsa «Ampliar la foto»."],
+    consejos: ["Los fondos sencillos, como cielo, pared o mesa, dan el mejor resultado.", "Si falta mucho por rellenar, prueba primero con 4:5 o 1:1.", "9:16 es el formato de las historias y los vídeos cortos."],
+    faq: [["¿La IA puede dibujar cosas nuevas?", "No. Continúa el fondo que ya hay, sin inventar objetos."]] },
+};
+const GIF = { grupo: "Transformar", url: "/crear-gif/", nombre: "Crear GIF" };
+
+const parejaDe = (t) => `<div class="pareja"><img src="/fotos/${t.ej[0]}" alt="${t.ej[2]}" loading="lazy" width="600" height="400"><img${t.ej[5] ? ` class="${t.ej[5] === 2 ? "entera" : "recorte"}"` : ""} src="/fotos/${t.ej[1]}" alt="${t.ej[3]}" loading="lazy" width="600" height="400"></div>`;
+const ficha = (t) => `<figure>${t.ej ? parejaDe(t) : ""}<figcaption><a href="${t.url}">${t.nombre}.</a> ${t.ej ? t.ej[4] : t.frase}</figcaption></figure>`;
+const preguntas = (l) => `<section><h2>Preguntas frecuentes</h2>${l.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>`;
+const PRIV = ["¿Dónde va mi foto?", "A ningún sitio. La IA trabaja en tu propio dispositivo, dentro del navegador. La foto no se envía ni se guarda en ningún servidor."];
+const GRATIS = ["¿Es gratis?", "Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua."];
+const MARCA = " | Cuarto oscuro";
+
+function herramienta(k) {
+  const d = T[k], otras = Object.values(T).filter((x) => x !== d && x.ej && (x.grupo === d.grupo)).slice(0, 3);
+  const mas = Object.values(T).filter((x) => x !== d && x.ej && x.grupo !== d.grupo && !otras.includes(x));
+  return { url: d.url, titulo: d.titulo + MARCA, desc: d.desc, cuerpo: `
+<div class="entrada"><h1>${d.h1}</h1><p>${d.frase}</p></div>
+${editor(d.tab, d.estilo)}
+<section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos">${d.pasos.map((p) => `<li>${p}</li>`).join("")}</ol></div>
+<div>${d.ej ? `<figure>${parejaDe(d)}<figcaption>${d.ej[4]}</figcaption></figure>` : `<h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul>`}</div></section>
+${d.ej ? `<section><h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul></section>` : ""}
+${preguntas([...d.faq, GRATIS, PRIV])}
+<section><h2>Otras herramientas</h2><div class="grupo">${[...otras, ...mas].slice(0, 4).map(ficha).join("")}</div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section>` };
+}
+
+const grupos = () => [...new Set(Object.values(T).map((t) => t.grupo))].map((g) => `<section><h2>${g}</h2><div class="grupo">${Object.values(T).filter((t) => t.grupo === g).map(ficha).join("")}${g === GIF.grupo ? `<figure><div class="pareja uno"><img src="/fotos/gif.gif" alt="Un gato que pasa de foto a dibujo" loading="lazy" width="600" height="400"></div><figcaption><a href="${GIF.url}">Crear GIF.</a> Junta varias fotos en una animación.</figcaption></figure>` : ""}</div></section>`).join("");
+
+const paginas = [
+  { url: "/", titulo: "Editor de fotos con IA, gratis y sin registro" + MARCA, desc: "Quita fondos, borra objetos, enfoca, colorea y restaura tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.", cuerpo: `
+<div class="entrada"><h1>Edita tus fotos con IA sin subirlas a ningún sitio</h1><p>Quita fondos, borra lo que sobra, enfoca, colorea y restaura. Gratis, sin registro y sin límite de fotos.</p></div>
+${editor("fondo")}
+${grupos()}
+<section class="dos"><div><h2>Por qué es gratis</h2><p>La IA funciona en tu móvil u ordenador, no en un servidor nuestro. Como no pagamos por cada foto, tú tampoco. La primera vez tarda un poco en cargar y después va mucho más rápido.</p></div>
+<div><h2>Lo que viene</h2><p>Estamos preparando la edición con texto, para pedir cambios escribiendo, además de cambiar de peinado o de ropa, retratos profesionales e imágenes desde cero.</p></div></section>
+${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles y tabletas recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Por qué tarda la primera vez?", "Porque el navegador carga la herramienta. Algunas ocupan muy poco, como estilos o enfocar, y otras más: 46 MB para quitar fondos, 62 MB para ampliar bordes y 78 MB para colorear. No instalas nada, y cada una se carga solo cuando la usas."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}` },
+  { url: "/herramientas/", titulo: "Todas las herramientas para editar fotos con IA" + MARCA, desc: "Todas las herramientas gratuitas de Cuarto oscuro: quitar fondos, borrar objetos, enfocar, colorear, restaurar, estilos y GIF.", cuerpo: `
+<div class="entrada"><h1>Todas las herramientas</h1><p>Todas son gratis, funcionan en el navegador y puedes usar varias sobre la misma foto.</p></div>${grupos()}` },
+  ...Object.keys(T).map(herramienta),
+  { url: "/crear-gif/", script: "gif", titulo: "Crear un GIF con fotos, gratis" + MARCA, desc: "Convierte varias fotos en un GIF animado. Gratis, sin registro y sin subir las fotos.", cuerpo: `
+<div class="entrada"><h1>Crea un GIF con tus fotos</h1><p>Elige entre 2 y 40 fotos, ordénalas y descarga la animación.</p></div>
+<div id="gif">
+  <div class="fila"><button class="principal" type="button" id="anadir" style="flex:0 1 auto">Elegir fotos</button></div>
+  <ul id="tira-fotos" aria-label="Fotos del GIF"></ul>
+  <div class="controles">
+    <label class="campo"><span>Cada foto dura <output id="v-tiempo">0,5</output> s</span><input class="tira" id="tiempo" type="range" min="1" max="30" value="5"></label>
+    <label class="campo">Tamaño<select id="tamano"><option value="320">Pequeño (320 px)</option><option value="480" selected>Mediano (480 px)</option><option value="720">Grande (720 px)</option></select></label>
+    <label class="campo">Formato<select id="forma"><option value="0">Como la primera foto</option><option value="1">Cuadrado</option><option value="0.5625">Vertical 9:16</option><option value="1.7778">Horizontal 16:9</option></select></label>
+  </div>
+  <label class="marca-si"><input type="checkbox" id="vuelta"> Ir y volver</label>
+  <div class="fila"><button class="principal" type="button" id="crear" style="flex:0 1 auto" disabled>Crear GIF</button></div>
+  <p id="mensaje" role="status"></p>
+  <div id="resultado" hidden><img alt="Tu GIF"><a class="boton principal" id="bajar" download="cuarto-oscuro.gif">Descargar GIF</a></div>
+  <input type="file" id="archivos" accept="image/*" multiple hidden>
+</div>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Usa fotos del mismo formato para que no se recorten.</li><li>Para una animación fluida, baja el tiempo a 0,1 o 0,2 segundos.</li><li>Si pesa demasiado para enviarlo, elige un tamaño menor.</li></ul></section>
+${preguntas([["¿Puedo hacer un GIF de un vídeo?", "Todavía no. De momento solo funciona con fotos."], GRATIS, PRIV])}` },
+  { url: "/como-funciona/", titulo: "Cómo funciona" + MARCA, desc: "Cómo edita tus fotos Cuarto oscuro sin subirlas a un servidor, qué se carga y qué modelos de IA usa.", cuerpo: `
+<article class="texto"><h1>Cómo funciona</h1><p>Cuarto oscuro edita tus fotos dentro del navegador. En vez de enviar la foto a un servidor con IA, trae la IA a tu dispositivo.</p>
+<h2>Qué se carga</h2><p>Cada herramienta se carga la primera vez que eliges una foto para ella y queda guardada en el navegador. Si borras los datos de navegación, se cargará otra vez.</p>
+<h2>Límites</h2><ul class="lista"><li>Archivos de hasta 20 MB y resultados de hasta 16 megapíxeles.</li><li>El estilo anime y los demás estilos trabajan a menos resolución que la foto original.</li><li>No hay límite de fotos.</li><li>La velocidad depende de tu dispositivo.</li></ul>
+<h2>Modelos y créditos</h2><ul class="lista"><li><strong>Quitar fondo:</strong> <a href="https://github.com/xuebinqin/DIS">IS-Net</a>, licencia Apache 2.0.</li><li><strong>Borrar y ampliar:</strong> <a href="https://github.com/Picsart-AI-Research/MI-GAN">MI-GAN</a>, licencia MIT, y <a href="https://github.com/advimman/lama">LaMa</a>, licencia Apache 2.0.</li><li><strong>Aumentar, enfocar y restaurar:</strong> <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, licencia BSD 3-Clause.</li><li><strong>Colorear:</strong> <a href="https://github.com/piddnad/DDColor">DDColor</a>, licencia Apache 2.0.</li><li><strong>Anime:</strong> <a href="https://github.com/bryandlee/animegan2-pytorch">AnimeGAN2 para PyTorch</a>, licencia MIT.</li><li><strong>GIF:</strong> <a href="https://github.com/mattdesl/gifenc">gifenc</a>, licencia MIT.</li><li><strong>Motor:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, licencia MIT.</li><li><strong>Letra:</strong> <a href="https://github.com/Familjen-Sthlm/Familjen-Grotesk">Familjen Grotesk</a>, licencia OFL 1.1.</li><li><strong>Fotos de prueba:</strong> dominio público (CC0), de Rachel Michetti, Stéfan van der Walt y SpaceX.</li></ul><p>Varios modelos se han comprimido para que carguen más rápido.</p></article>` },
+  { url: "/privacidad/", titulo: "Privacidad" + MARCA, desc: "Qué pasa con tus fotos y tus datos en Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Privacidad</h1><p>Tus fotos no salen de tu dispositivo. No las recibimos, no las guardamos y no podemos verlas.</p>
-<h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y descargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Vercel</strong>, donde está alojada la web.</li><li><strong>jsDelivr</strong>, de donde se descarga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se descargan la herramienta de quitar fondo y el modo «Mejor calidad» de borrar objetos.</li></ul>
-<h2>Qué se guarda en tu navegador</h2><p>Las herramientas descargadas, para no repetir la descarga. Puedes borrarlas desde los ajustes de tu navegador, en los datos de esta web.</p>
+<h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y cargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Vercel</strong>, donde está alojada la web y la mayoría de las herramientas.</li><li><strong>jsDelivr</strong>, de donde se carga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se carga la herramienta de quitar fondo.</li></ul>
+<h2>Qué se guarda en tu navegador</h2><p>Las herramientas que ya has usado, para no cargarlas otra vez. Puedes borrarlas desde los ajustes de tu navegador, en los datos de esta web.</p>
 <h2>Cambios</h2><p>Si alguna herramienta futura necesita enviar la foto a un servicio externo, se avisará antes de usarla.</p><p data-contacto hidden></p></article>` },
-  { url: "/condiciones/", titulo: "Condiciones de uso | Cuarto oscuro", desc: "Condiciones de uso de Cuarto oscuro.", cuerpo: `
+  { url: "/condiciones/", titulo: "Condiciones de uso" + MARCA, desc: "Condiciones de uso de Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Condiciones de uso</h1><p>Cuarto oscuro es gratis. Al usarlo aceptas estas condiciones.</p>
 <h2>Tus fotos</h2><ul class="lista"><li>Las fotos que editas y los resultados siguen siendo tuyos.</li><li>Usa solo fotos tuyas o con permiso de su autor y de quien aparece en ellas.</li><li>No borres marcas de agua ni firmas de fotos ajenas sin permiso.</li><li>No uses la web para engañar, acosar ni humillar a nadie.</li></ul>
 <h2>Resultados</h2><p>La IA puede equivocarse. Revisa la foto antes de usarla y guarda siempre la original. La web se ofrece tal como es, sin garantía de que funcione en todos los dispositivos.</p><p data-contacto hidden></p></article>` },
 ];
 
-const NAV = [["/quitar-fondo/", "Quitar fondo"], ["/borrar-objetos/", "Borrar objetos"], ["/aumentar-resolucion/", "Aumentar"]];
+const NAV = [["/", "Editor"], ["/herramientas/", "Herramientas"], ["/crear-gif/", "Crear GIF"]];
 const pagina = (p) => `<!doctype html>
 <html lang="es">
 <head>
@@ -177,7 +298,7 @@ const pagina = (p) => `<!doctype html>
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/estilo.css">
-<script type="module" src="/js/editor.js"></script>${p.url === "/" ? `
+<script type="module" src="/js/${p.script || "editor"}.js"></script>${p.url === "/" ? `
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "Cuarto oscuro", url: SITIO + "/", description: p.desc, inLanguage: "es", applicationCategory: "MultimediaApplication", operatingSystem: "Cualquiera", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } })}</script>` : ""}
 </head>
 <body>

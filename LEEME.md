@@ -17,7 +17,7 @@ La web no funciona abriendo `index.html` con doble clic. Tiene que estar publica
 ## Antes de compartirla
 
 - Pon un correo de contacto en `js/config.js`, en la línea `CONTACTO`. Mejor uno creado para la web que el tuyo personal.
-- Prueba las tres herramientas en tu móvil y en tu ordenador.
+- Prueba varias herramientas en tu móvil y en tu ordenador.
 
 ## Cambiar los textos
 

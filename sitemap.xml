@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://cuarto-oscuro-editor.vercel.app/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/herramientas/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/quitar-fondo/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/cambiar-fondo/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/borrar-objetos/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/borrador-magico/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/quitar-marca-agua/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/quitar-imperfecciones/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/mejorar-foto/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/enfocar-foto/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/aumentar-resolucion/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/restaurar-fotos/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/colorear-fotos/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/foto-a-anime/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/foto-a-boceto/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/filtro-videojuego/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/ampliar-foto/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/crear-gif/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/como-funciona/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/privacidad/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/condiciones/</loc></url>

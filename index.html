@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Editor de fotos con IA, gratis y sin registro | Cuarto oscuro</title>
-<meta name="description" content="Quita el fondo, borra objetos y aumenta la resolución de tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.">
+<meta name="description" content="Quita fondos, borra objetos, enfoca, colorea y restaura tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.">
 <meta property="og:title" content="Editor de fotos con IA, gratis y sin registro | Cuarto oscuro">
-<meta property="og:description" content="Quita el fondo, borra objetos y aumenta la resolución de tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.">
+<meta property="og:description" content="Quita fondos, borra objetos, enfoca, colorea y restaura tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.">
 <meta property="og:locale" content="es_ES">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/">
@@ -18,18 +18,24 @@
 <link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/estilo.css">
 <script type="module" src="/js/editor.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cuarto oscuro","url":"https://cuarto-oscuro-editor.vercel.app/","description":"Quita el fondo, borra objetos y aumenta la resolución de tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.","inLanguage":"es","applicationCategory":"MultimediaApplication","operatingSystem":"Cualquiera","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Cuarto oscuro","url":"https://cuarto-oscuro-editor.vercel.app/","description":"Quita fondos, borra objetos, enfoca, colorea y restaura tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.","inLanguage":"es","applicationCategory":"MultimediaApplication","operatingSystem":"Cualquiera","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 </head>
 <body>
-<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/quitar-fondo/">Quitar fondo</a><a href="/borrar-objetos/">Borrar objetos</a><a href="/aumentar-resolucion/">Aumentar</a></nav></header>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/" aria-current="page">Editor</a><a href="/herramientas/">Herramientas</a><a href="/crear-gif/">Crear GIF</a></nav></header>
 <main class="ancho">
-<div class="entrada"><h1>Edita tus fotos con IA sin subirlas a ningún sitio</h1><p>Quita el fondo, borra lo que sobra y aumenta la resolución. Gratis, sin registro y sin límite de fotos.</p></div>
+<div class="entrada"><h1>Edita tus fotos con IA sin subirlas a ningún sitio</h1><p>Quita fondos, borra lo que sobra, enfoca, colorea y restaura. Gratis, sin registro y sin límite de fotos.</p></div>
 
 <div id="editor" data-herramienta="fondo" data-fase="vacio">
   <div class="pestanas" role="group" aria-label="Herramientas">
     <button type="button" data-elige="fondo" aria-pressed="true">Quitar fondo</button>
-      <button type="button" data-elige="borrar" aria-pressed="false">Borrar objetos</button>
-      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar resolución</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">Borrar</button>
+      <button type="button" data-elige="mejorar" aria-pressed="false">Mejorar</button>
+      <button type="button" data-elige="enfocar" aria-pressed="false">Enfocar</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar</button>
+      <button type="button" data-elige="colorear" aria-pressed="false">Colorear</button>
+      <button type="button" data-elige="restaurar" aria-pressed="false">Restaurar</button>
+      <button type="button" data-elige="estilos" aria-pressed="false">Estilos</button>
+      <button type="button" data-elige="ampliar" aria-pressed="false">Ampliar</button>
   </div>
   <div class="mesa">
     <div class="vacio sin-foto">
@@ -90,6 +96,42 @@
       <p id="nota-aumentar"></p>
       <button class="principal" type="button" id="hacer-aumentar">Aumentar resolución</button>
     </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> Equilibrar la luz sola</label>
+        <label class="campo">Luz<input class="tira" id="a-luz" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Contraste<input class="tira" id="a-contraste" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Color<input class="tira" id="a-color" type="range" min="-70" max="70" value="0"></label>
+        <label class="campo">Nitidez<input class="tira" id="a-nitidez" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">Aplicar</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>¿Cómo de borrosa está?</p>
+      <div class="fila"><button type="button" data-fuerza-op="normal">Un poco</button><button type="button" data-fuerza-op="mucho">Mucho</button></div>
+      <button class="principal" type="button" id="hacer-enfocar">Enfocar la foto</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>Pone color a fotos en blanco y negro. La primera vez carga unos <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">Poner color</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>Limpia, enfoca y recupera el contraste de una foto antigua.</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> Ponerle también color</label>
+      <button class="principal" type="button" id="hacer-restaurar">Restaurar la foto</button>
+      <p>Para rayas y manchas, usa después «Borrar».</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      <div class="fila"><button type="button" data-estilo-op="anime">Anime</button><button type="button" data-estilo-op="lapiz">Lápiz</button><button type="button" data-estilo-op="colores">Lápices de color</button><button type="button" data-estilo-op="comic">Cómic</button><button type="button" data-estilo-op="videojuego">Videojuego</button></div>
+      <button class="principal" type="button" id="hacer-estilo">Aplicar el estilo</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>Formato nuevo:</p>
+      <div class="fila"><button type="button" data-formato-op="1:1">1:1</button><button type="button" data-formato-op="4:5">4:5</button><button type="button" data-formato-op="9:16">9:16</button><button type="button" data-formato-op="16:9">16:9</button><button type="button" data-formato-op="3:2">3:2</button></div>
+      <p>Rellenar los bordes con:</p>
+      <div class="fila"><button type="button" data-borde-op="ia">IA</button><button type="button" data-borde-op="desenfocado">Foto desenfocada</button></div>
+      <button class="principal" type="button" id="hacer-ampliar">Ampliar la foto</button>
+    </div>
     <div class="trabajando panel-t">
       <p id="estado" role="status"></p>
       <progress id="barra" max="1" aria-labelledby="estado"></progress>
@@ -111,10 +153,10 @@
   </div>
 </div>
 <noscript><p class="nota">El editor necesita JavaScript. Actívalo en tu navegador para usarlo.</p></noscript>
-<section><h2>Qué puedes hacer</h2><div class="ejemplos"><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-fondo/">Quitar fondo.</a> La mesa desaparece y la taza queda recortada.</figcaption></figure><figure><div class="pareja"><img src="/fotos/borrar-antes.webp" alt="Una taza de café con una cucharilla" loading="lazy" width="600" height="400"><img src="/fotos/borrar-despues.webp" alt="La misma taza sin la cucharilla" loading="lazy" width="600" height="400"></div><figcaption><a href="/borrar-objetos/">Borrar objetos.</a> La cucharilla se borra y el plato se completa.</figcaption></figure><figure><div class="pareja"><img src="/fotos/ojo-antes.webp" alt="El ojo de un gato, borroso" loading="lazy" width="600" height="400"><img src="/fotos/ojo-despues.webp" alt="El mismo ojo, más nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/aumentar-resolucion/">Aumentar resolución.</a> El pelo y el ojo ganan detalle al pasar a 4x.</figcaption></figure></div></section>
+<section><h2>Eliminar</h2><div class="grupo"><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-fondo/">Quitar fondo.</a> La mesa desaparece y la taza queda recortada.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img src="/fotos/cambiar-fondo.webp" alt="La misma taza sobre un fondo de color" loading="lazy" width="600" height="400"></div><figcaption><a href="/cambiar-fondo/">Cambiar fondo.</a> La misma taza, sobre un fondo de color.</figcaption></figure><figure><div class="pareja"><img src="/fotos/borrar-antes.webp" alt="Una taza de café con una cucharilla" loading="lazy" width="600" height="400"><img src="/fotos/borrar-despues.webp" alt="La misma taza sin la cucharilla" loading="lazy" width="600" height="400"></div><figcaption><a href="/borrar-objetos/">Borrar objetos.</a> La cucharilla se borra y el plato se completa.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cohete.jpg" alt="Un cohete con torres a los lados" loading="lazy" width="600" height="400"><img src="/fotos/magico.webp" alt="El cohete sin una de las torres" loading="lazy" width="600" height="400"></div><figcaption><a href="/borrador-magico/">Borrador mágico.</a> Una torre desaparece y queda solo el cielo.</figcaption></figure><figure><div class="pareja"><img src="/fotos/marca-antes.webp" alt="Un gato con la palabra MUESTRA encima" loading="lazy" width="600" height="400"><img src="/fotos/marca-despues.webp" alt="El mismo gato sin el texto" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-marca-agua/">Quitar marcas de agua.</a> El texto se borra y el pelo se reconstruye.</figcaption></figure><figure><figcaption><a href="/quitar-imperfecciones/">Quitar imperfecciones.</a> Toca un grano, una mota de polvo o una mancha y desaparece, sin difuminar el resto de la foto.</figcaption></figure></div></section><section><h2>Mejorar y restaurar</h2><div class="grupo"><figure><div class="pareja"><img src="/fotos/mejorar-antes.webp" alt="Una taza de café apagada y oscura" loading="lazy" width="600" height="400"><img src="/fotos/mejorar-despues.webp" alt="La misma foto con mejor luz y color" loading="lazy" width="600" height="400"></div><figcaption><a href="/mejorar-foto/">Mejorar foto.</a> La foto gana luz, contraste y color.</figcaption></figure><figure><div class="pareja"><img src="/fotos/enfocar-antes.webp" alt="Un gato borroso" loading="lazy" width="600" height="400"><img src="/fotos/enfocar-despues.webp" alt="El mismo gato, nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/enfocar-foto/">Enfocar foto.</a> Los ojos y los bigotes vuelven a verse nítidos.</figcaption></figure><figure><div class="pareja"><img src="/fotos/ojo-antes.webp" alt="El ojo de un gato, borroso" loading="lazy" width="600" height="400"><img src="/fotos/ojo-despues.webp" alt="El mismo ojo, más nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/aumentar-resolucion/">Aumentar resolución.</a> El pelo y el ojo ganan detalle al pasar a 4x.</figcaption></figure><figure><div class="pareja"><img src="/fotos/restaurar-antes.webp" alt="Una foto antigua, borrosa y descolorida" loading="lazy" width="600" height="400"><img src="/fotos/restaurar-despues.webp" alt="La misma foto, limpia y con color" loading="lazy" width="600" height="400"></div><figcaption><a href="/restaurar-fotos/">Restaurar fotos.</a> Una foto gastada recupera nitidez, contraste y color.</figcaption></figure><figure><div class="pareja"><img src="/fotos/colorear-antes.webp" alt="Una taza de café en blanco y negro" loading="lazy" width="600" height="400"><img src="/fotos/colorear-despues.webp" alt="La misma foto en color" loading="lazy" width="600" height="400"></div><figcaption><a href="/colorear-fotos/">Colorear fotos.</a> El color lo ha puesto la IA, a partir de la foto en gris.</figcaption></figure></div></section><section><h2>Transformar</h2><div class="grupo"><figure><div class="pareja"><img src="/fotos/gato.jpg" alt="La foto de un gato" loading="lazy" width="600" height="400"><img src="/fotos/anime.webp" alt="El gato en estilo anime" loading="lazy" width="600" height="400"></div><figcaption><a href="/foto-a-anime/">Foto a anime.</a> Un gato convertido en dibujo.</figcaption></figure><figure><div class="pareja"><img src="/fotos/gato.jpg" alt="La foto de un gato" loading="lazy" width="600" height="400"><img src="/fotos/boceto.webp" alt="El gato dibujado a lápiz" loading="lazy" width="600" height="400"></div><figcaption><a href="/foto-a-boceto/">Foto a boceto.</a> La foto pasa a ser un dibujo a lápiz.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="La foto de una taza de café" loading="lazy" width="600" height="400"><img src="/fotos/videojuego.webp" alt="La taza con aspecto de videojuego" loading="lazy" width="600" height="400"></div><figcaption><a href="/filtro-videojuego/">Estilo videojuego.</a> Colores planos y contornos marcados.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café en horizontal" loading="lazy" width="600" height="400"><img class="entera" src="/fotos/ampliar.webp" alt="La misma foto en vertical, con más mesa" loading="lazy" width="600" height="400"></div><figcaption><a href="/ampliar-foto/">Ampliar bordes.</a> De horizontal a vertical, sin recortar nada.</figcaption></figure><figure><div class="pareja uno"><img src="/fotos/gif.gif" alt="Un gato que pasa de foto a dibujo" loading="lazy" width="600" height="400"></div><figcaption><a href="/crear-gif/">Crear GIF.</a> Junta varias fotos en una animación.</figcaption></figure></div></section>
 <section class="dos"><div><h2>Por qué es gratis</h2><p>La IA funciona en tu móvil u ordenador, no en un servidor nuestro. Como no pagamos por cada foto, tú tampoco. La primera vez tarda un poco en cargar y después va mucho más rápido.</p></div>
-<div><h2>Lo que viene</h2><p>Estamos preparando más herramientas: mejorar y enfocar fotos, colorear y restaurar fotos antiguas, ampliar los bordes, cambiar de peinado o de ropa, y crear imágenes desde un texto.</p></div></section>
-<section><h2>Preguntas frecuentes</h2><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA se descarga en tu navegador y trabaja en tu propio dispositivo. La foto no se envía ni se guarda en ningún servidor.</p></details><details><summary>¿Funciona en el móvil?</summary><p>Sí, en móviles recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes.</p></details><details><summary>¿Por qué tarda la primera vez?</summary><p>Porque el navegador carga la herramienta: unos 46 MB para quitar fondos, 15 MB para borrar objetos (103 MB en mejor calidad) y 3 MB para aumentar la resolución, además del motor que las ejecuta. No instalas nada, y cada una se carga solo cuando la usas.</p></details><details><summary>¿Puedo usar las fotos para vender?</summary><p>Sí, si la foto original es tuya o tienes permiso para usarla.</p></details></section>
+<div><h2>Lo que viene</h2><p>Estamos preparando la edición con texto, para pedir cambios escribiendo, además de cambiar de peinado o de ropa, retratos profesionales e imágenes desde cero.</p></div></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA trabaja en tu propio dispositivo, dentro del navegador. La foto no se envía ni se guarda en ningún servidor.</p></details><details><summary>¿Funciona en el móvil?</summary><p>Sí, en móviles y tabletas recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes.</p></details><details><summary>¿Por qué tarda la primera vez?</summary><p>Porque el navegador carga la herramienta. Algunas ocupan muy poco, como estilos o enfocar, y otras más: 46 MB para quitar fondos, 62 MB para ampliar bordes y 78 MB para colorear. No instalas nada, y cada una se carga solo cuando la usas.</p></details><details><summary>¿Puedo usar las fotos para vender?</summary><p>Sí, si la foto original es tuya o tienes permiso para usarla.</p></details></section>
 </main>
 <footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
 </body>

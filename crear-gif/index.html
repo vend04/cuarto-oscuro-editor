@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crear un GIF con fotos, gratis | Cuarto oscuro</title>
+<meta name="description" content="Convierte varias fotos en un GIF animado. Gratis, sin registro y sin subir las fotos.">
+<meta property="og:title" content="Crear un GIF con fotos, gratis | Cuarto oscuro">
+<meta property="og:description" content="Convierte varias fotos en un GIF animado. Gratis, sin registro y sin subir las fotos.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/crear-gif/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/crear-gif/">
+<meta name="theme-color" content="#191112">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script type="module" src="/js/gif.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/">Editor</a><a href="/herramientas/">Herramientas</a><a href="/crear-gif/" aria-current="page">Crear GIF</a></nav></header>
+<main class="ancho">
+<div class="entrada"><h1>Crea un GIF con tus fotos</h1><p>Elige entre 2 y 40 fotos, ordénalas y descarga la animación.</p></div>
+<div id="gif">
+  <div class="fila"><button class="principal" type="button" id="anadir" style="flex:0 1 auto">Elegir fotos</button></div>
+  <ul id="tira-fotos" aria-label="Fotos del GIF"></ul>
+  <div class="controles">
+    <label class="campo"><span>Cada foto dura <output id="v-tiempo">0,5</output> s</span><input class="tira" id="tiempo" type="range" min="1" max="30" value="5"></label>
+    <label class="campo">Tamaño<select id="tamano"><option value="320">Pequeño (320 px)</option><option value="480" selected>Mediano (480 px)</option><option value="720">Grande (720 px)</option></select></label>
+    <label class="campo">Formato<select id="forma"><option value="0">Como la primera foto</option><option value="1">Cuadrado</option><option value="0.5625">Vertical 9:16</option><option value="1.7778">Horizontal 16:9</option></select></label>
+  </div>
+  <label class="marca-si"><input type="checkbox" id="vuelta"> Ir y volver</label>
+  <div class="fila"><button class="principal" type="button" id="crear" style="flex:0 1 auto" disabled>Crear GIF</button></div>
+  <p id="mensaje" role="status"></p>
+  <div id="resultado" hidden><img alt="Tu GIF"><a class="boton principal" id="bajar" download="cuarto-oscuro.gif">Descargar GIF</a></div>
+  <input type="file" id="archivos" accept="image/*" multiple hidden>
+</div>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Usa fotos del mismo formato para que no se recorten.</li><li>Para una animación fluida, baja el tiempo a 0,1 o 0,2 segundos.</li><li>Si pesa demasiado para enviarlo, elige un tamaño menor.</li></ul></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Puedo hacer un GIF de un vídeo?</summary><p>Todavía no. De momento solo funciona con fotos.</p></details><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA trabaja en tu propio dispositivo, dentro del navegador. La foto no se envía ni se guarda en ningún servidor.</p></details></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+</body>
+</html>

@@ -119,3 +119,27 @@ footer .ancho>:first-child{margin-right:auto}
 .panel-t{display:grid;gap:.8rem}
 .tactil{display:none}
 @media(pointer:coarse){.raton{display:none}.tactil{display:inline}}
+.marca-si{display:flex;gap:.6rem;align-items:center;min-height:44px;cursor:pointer}
+.marca-si input{width:20px;height:20px;accent-color:var(--luz)}
+.pestanas{grid-template-columns:repeat(9,1fr)}
+.pestanas button{padding:.5rem .25rem;font-size:.98rem}
+@media(max-width:1000px){.pestanas{grid-template-columns:repeat(3,1fr)}}
+#ajustes .campo{gap:0}
+.grupo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1.75rem 1.25rem}
+.grupo .pareja{grid-template-columns:1fr 1fr}
+.grupo .pareja img{aspect-ratio:1}
+#gif{background:var(--panel);border:1px solid var(--linea);border-radius:16px;padding:1.5rem;display:grid;gap:1.25rem}
+#gif.encima{outline:3px dashed var(--luz);outline-offset:-10px}
+#tira-fotos{display:flex;flex-wrap:wrap;gap:.6rem;list-style:none;margin:0;padding:0}
+#tira-fotos li{position:relative;width:110px}
+#tira-fotos img{width:110px;height:110px;object-fit:cover;border-radius:8px;display:block}
+#tira-fotos div{display:flex;gap:4px;margin-top:4px}
+#tira-fotos button{flex:1;padding:0;min-height:36px}
+.controles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+#resultado img{max-width:100%;max-height:60vh;border-radius:8px;display:block}
+#resultado{display:grid;gap:1rem;justify-items:start}
+.pareja.uno{grid-template-columns:1fr!important}
+.pareja.uno img{aspect-ratio:2!important}
+.boton{display:inline-flex;align-items:center;text-decoration:none}
+.boton.principal:hover{color:var(--tinta)}
+.pareja img.entera{object-fit:contain;background:var(--mesa)}

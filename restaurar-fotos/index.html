@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurar fotos antiguas con IA, gratis | Cuarto oscuro</title>
+<meta name="description" content="Recupera fotos antiguas: más nitidez, más contraste y color si quieres. Gratis y sin que la foto salga de tu dispositivo.">
+<meta property="og:title" content="Restaurar fotos antiguas con IA, gratis | Cuarto oscuro">
+<meta property="og:description" content="Recupera fotos antiguas: más nitidez, más contraste y color si quieres. Gratis y sin que la foto salga de tu dispositivo.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/restaurar-fotos/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/restaurar-fotos/">
+<meta name="theme-color" content="#191112">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script type="module" src="/js/editor.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/">Editor</a><a href="/herramientas/">Herramientas</a><a href="/crear-gif/">Crear GIF</a></nav></header>
+<main class="ancho">
+<div class="entrada"><h1>Restaura tus fotos antiguas</h1><p>Limpia el grano, recupera el contraste y, si quieres, ponle color. Tus recuerdos no salen de tu dispositivo.</p></div>
+
+<div id="editor" data-herramienta="restaurar" data-fase="vacio">
+  <div class="pestanas" role="group" aria-label="Herramientas">
+    <button type="button" data-elige="fondo" aria-pressed="false">Quitar fondo</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">Borrar</button>
+      <button type="button" data-elige="mejorar" aria-pressed="false">Mejorar</button>
+      <button type="button" data-elige="enfocar" aria-pressed="false">Enfocar</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar</button>
+      <button type="button" data-elige="colorear" aria-pressed="false">Colorear</button>
+      <button type="button" data-elige="restaurar" aria-pressed="true">Restaurar</button>
+      <button type="button" data-elige="estilos" aria-pressed="false">Estilos</button>
+      <button type="button" data-elige="ampliar" aria-pressed="false">Ampliar</button>
+  </div>
+  <div class="mesa">
+    <div class="vacio sin-foto">
+      <strong><span class="raton">Suelta aquí tu foto</span><span class="tactil">Elige una foto</span></strong>
+      <button class="principal" type="button" data-abrir>Elegir foto</button>
+      <p>JPG, PNG o WebP, hasta 20 MB. No sale de tu dispositivo.</p>
+      <div><p>¿No tienes una a mano? Prueba con estas:</p>
+      <div class="pruebas">
+        <button type="button" data-prueba="/fotos/cafe.jpg" data-nombre="cafe"><img src="/fotos/cafe.jpg" alt="Usar la foto de una taza de café" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/gato.jpg" data-nombre="gato"><img src="/fotos/gato.jpg" alt="Usar la foto de un gato" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/cohete.jpg" data-nombre="cohete"><img src="/fotos/cohete.jpg" alt="Usar la foto de un cohete" width="92" height="68"></button>
+      </div></div>
+    </div>
+    <div id="lienzo" class="con-foto-lienzo">
+      <canvas id="vista" role="img" aria-label="Tu foto"></canvas>
+      <canvas id="antes" hidden></canvas>
+      <canvas id="pincel" hidden aria-label="Pinta sobre lo que quieres borrar"></canvas>
+      <div id="aro"></div>
+      <div class="bano"></div>
+      <input id="corte" type="range" min="0" max="100" value="50" aria-label="Comparar el antes y el después" hidden>
+    </div>
+    <span id="medidas"></span>
+  </div>
+  <div class="mandos">
+    <p class="nota sin-foto">Elige una foto para empezar. Puedes usar varias herramientas sobre la misma.</p>
+    <p class="nota sin-foto">La primera vez, la herramienta tarda un poco en cargar. Mejor con wifi: quitar el fondo ocupa unos <span data-peso="fondo"></span>.</p>
+    <div class="panel con-foto" data-panel="fondo" hidden>
+      <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
+      <div id="opciones-fondo" class="panel" hidden>
+        <p>Elige qué poner detrás:</p>
+        <div class="fila">
+          <button type="button" data-relleno="transparente">Transparente</button>
+          <button type="button" data-relleno="blanco">Blanco</button>
+          <button type="button" data-relleno="desenfocado">Desenfocado</button>
+          <button type="button" id="elige-imagen" data-imagen>Otra foto</button>
+          <button type="button" data-relleno="color">Color</button>
+          <input type="color" id="color" value="#ffb199" aria-label="Color del fondo">
+        </div>
+        <input type="file" id="archivo-fondo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="panel con-foto" data-panel="borrar" hidden>
+      <p>Pinta por encima de lo que sobra, un poco más allá del borde.</p>
+      <label class="campo">Tamaño del pincel<input class="tira" id="grosor" type="range" min="8" max="110" value="36"></label>
+      <div class="fila">
+        <button type="button" data-calidad="no">Rápido</button>
+        <button type="button" data-calidad="si">Mejor calidad</button>
+      </div>
+      <p>«Mejor calidad» carga <span data-peso="borrarCalidad"></span> la primera vez.</p>
+      <button class="principal" type="button" id="hacer-borrar">Borrar lo pintado</button>
+      <button type="button" id="limpiar">Quitar la marca</button>
+    </div>
+    <div class="panel con-foto" data-panel="aumentar" hidden>
+      <div class="fila">
+        <button type="button" data-escala="2">2x</button>
+        <button type="button" data-escala="4">4x</button>
+      </div>
+      <p id="nota-aumentar"></p>
+      <button class="principal" type="button" id="hacer-aumentar">Aumentar resolución</button>
+    </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> Equilibrar la luz sola</label>
+        <label class="campo">Luz<input class="tira" id="a-luz" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Contraste<input class="tira" id="a-contraste" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Color<input class="tira" id="a-color" type="range" min="-70" max="70" value="0"></label>
+        <label class="campo">Nitidez<input class="tira" id="a-nitidez" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">Aplicar</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>¿Cómo de borrosa está?</p>
+      <div class="fila"><button type="button" data-fuerza-op="normal">Un poco</button><button type="button" data-fuerza-op="mucho">Mucho</button></div>
+      <button class="principal" type="button" id="hacer-enfocar">Enfocar la foto</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>Pone color a fotos en blanco y negro. La primera vez carga unos <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">Poner color</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>Limpia, enfoca y recupera el contraste de una foto antigua.</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> Ponerle también color</label>
+      <button class="principal" type="button" id="hacer-restaurar">Restaurar la foto</button>
+      <p>Para rayas y manchas, usa después «Borrar».</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      <div class="fila"><button type="button" data-estilo-op="anime">Anime</button><button type="button" data-estilo-op="lapiz">Lápiz</button><button type="button" data-estilo-op="colores">Lápices de color</button><button type="button" data-estilo-op="comic">Cómic</button><button type="button" data-estilo-op="videojuego">Videojuego</button></div>
+      <button class="principal" type="button" id="hacer-estilo">Aplicar el estilo</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>Formato nuevo:</p>
+      <div class="fila"><button type="button" data-formato-op="1:1">1:1</button><button type="button" data-formato-op="4:5">4:5</button><button type="button" data-formato-op="9:16">9:16</button><button type="button" data-formato-op="16:9">16:9</button><button type="button" data-formato-op="3:2">3:2</button></div>
+      <p>Rellenar los bordes con:</p>
+      <div class="fila"><button type="button" data-borde-op="ia">IA</button><button type="button" data-borde-op="desenfocado">Foto desenfocada</button></div>
+      <button class="principal" type="button" id="hacer-ampliar">Ampliar la foto</button>
+    </div>
+    <div class="trabajando panel-t">
+      <p id="estado" role="status"></p>
+      <progress id="barra" max="1" aria-labelledby="estado"></progress>
+      <button type="button" id="cancelar">Cancelar</button>
+    </div>
+    <p id="mensaje" role="status"></p>
+    <div class="salida con-foto">
+      <div class="fila">
+        <button type="button" id="comparar" aria-pressed="false" disabled>Antes y después</button>
+        <button type="button" id="deshacer" disabled>Deshacer</button>
+      </div>
+      <div class="fila">
+        <select id="formato" aria-label="Formato de descarga"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <button class="principal" type="button" id="descargar" disabled>Descargar</button>
+      </div>
+      <button type="button" data-abrir>Abrir otra foto</button>
+    </div>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+  </div>
+</div>
+<noscript><p class="nota">El editor necesita JavaScript. Actívalo en tu navegador para usarlo.</p></noscript>
+<section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos"><li>Escanea la foto o hazle una foto con buena luz.</li><li>Marca si quieres ponerle color y pulsa «Restaurar la foto».</li><li>Usa «Borrar» para las rayas y las manchas.</li></ol></div>
+<div><figure><div class="pareja"><img src="/fotos/restaurar-antes.webp" alt="Una foto antigua, borrosa y descolorida" loading="lazy" width="600" height="400"><img src="/fotos/restaurar-despues.webp" alt="La misma foto, limpia y con color" loading="lazy" width="600" height="400"></div><figcaption>Una foto gastada recupera nitidez, contraste y color.</figcaption></figure></div></section>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Al fotografiarla, evita los reflejos y ponte justo encima.</li><li>Restaura primero y quita las rayas después.</li><li>Los colores son una propuesta de la IA, no los reales.</li></ul></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Quita las rayas sola?</summary><p>No. Pinta sobre ellas en «Borrar» y la IA las rellena.</p></details><details><summary>¿Puede cambiar las caras?</summary><p>En caras pequeñas o muy borrosas puede inventar algún rasgo. Guarda siempre la original.</p></details><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA trabaja en tu propio dispositivo, dentro del navegador. La foto no se envía ni se guarda en ningún servidor.</p></details></section>
+<section><h2>Otras herramientas</h2><div class="grupo"><figure><div class="pareja"><img src="/fotos/mejorar-antes.webp" alt="Una taza de café apagada y oscura" loading="lazy" width="600" height="400"><img src="/fotos/mejorar-despues.webp" alt="La misma foto con mejor luz y color" loading="lazy" width="600" height="400"></div><figcaption><a href="/mejorar-foto/">Mejorar foto.</a> La foto gana luz, contraste y color.</figcaption></figure><figure><div class="pareja"><img src="/fotos/enfocar-antes.webp" alt="Un gato borroso" loading="lazy" width="600" height="400"><img src="/fotos/enfocar-despues.webp" alt="El mismo gato, nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/enfocar-foto/">Enfocar foto.</a> Los ojos y los bigotes vuelven a verse nítidos.</figcaption></figure><figure><div class="pareja"><img src="/fotos/ojo-antes.webp" alt="El ojo de un gato, borroso" loading="lazy" width="600" height="400"><img src="/fotos/ojo-despues.webp" alt="El mismo ojo, más nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/aumentar-resolucion/">Aumentar resolución.</a> El pelo y el ojo ganan detalle al pasar a 4x.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-fondo/">Quitar fondo.</a> La mesa desaparece y la taza queda recortada.</figcaption></figure></div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+</body>
+</html>

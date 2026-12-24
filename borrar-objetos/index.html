@@ -20,15 +20,21 @@
 <script type="module" src="/js/editor.js"></script>
 </head>
 <body>
-<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/quitar-fondo/">Quitar fondo</a><a href="/borrar-objetos/" aria-current="page">Borrar objetos</a><a href="/aumentar-resolucion/">Aumentar</a></nav></header>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/">Editor</a><a href="/herramientas/">Herramientas</a><a href="/crear-gif/">Crear GIF</a></nav></header>
 <main class="ancho">
-<div class="entrada"><h1>Borra lo que sobra en tu foto</h1><p>Pinta por encima de un objeto, un cable o una mancha y la IA rellena el hueco.</p></div>
+<div class="entrada"><h1>Borra lo que sobra en tu foto</h1><p>Pinta por encima de un objeto, un cable o un cartel y la IA rellena el hueco.</p></div>
 
 <div id="editor" data-herramienta="borrar" data-fase="vacio">
   <div class="pestanas" role="group" aria-label="Herramientas">
     <button type="button" data-elige="fondo" aria-pressed="false">Quitar fondo</button>
-      <button type="button" data-elige="borrar" aria-pressed="true">Borrar objetos</button>
-      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar resolución</button>
+      <button type="button" data-elige="borrar" aria-pressed="true">Borrar</button>
+      <button type="button" data-elige="mejorar" aria-pressed="false">Mejorar</button>
+      <button type="button" data-elige="enfocar" aria-pressed="false">Enfocar</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar</button>
+      <button type="button" data-elige="colorear" aria-pressed="false">Colorear</button>
+      <button type="button" data-elige="restaurar" aria-pressed="false">Restaurar</button>
+      <button type="button" data-elige="estilos" aria-pressed="false">Estilos</button>
+      <button type="button" data-elige="ampliar" aria-pressed="false">Ampliar</button>
   </div>
   <div class="mesa">
     <div class="vacio sin-foto">
@@ -89,6 +95,42 @@
       <p id="nota-aumentar"></p>
       <button class="principal" type="button" id="hacer-aumentar">Aumentar resolución</button>
     </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> Equilibrar la luz sola</label>
+        <label class="campo">Luz<input class="tira" id="a-luz" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Contraste<input class="tira" id="a-contraste" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Color<input class="tira" id="a-color" type="range" min="-70" max="70" value="0"></label>
+        <label class="campo">Nitidez<input class="tira" id="a-nitidez" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">Aplicar</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>¿Cómo de borrosa está?</p>
+      <div class="fila"><button type="button" data-fuerza-op="normal">Un poco</button><button type="button" data-fuerza-op="mucho">Mucho</button></div>
+      <button class="principal" type="button" id="hacer-enfocar">Enfocar la foto</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>Pone color a fotos en blanco y negro. La primera vez carga unos <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">Poner color</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>Limpia, enfoca y recupera el contraste de una foto antigua.</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> Ponerle también color</label>
+      <button class="principal" type="button" id="hacer-restaurar">Restaurar la foto</button>
+      <p>Para rayas y manchas, usa después «Borrar».</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      <div class="fila"><button type="button" data-estilo-op="anime">Anime</button><button type="button" data-estilo-op="lapiz">Lápiz</button><button type="button" data-estilo-op="colores">Lápices de color</button><button type="button" data-estilo-op="comic">Cómic</button><button type="button" data-estilo-op="videojuego">Videojuego</button></div>
+      <button class="principal" type="button" id="hacer-estilo">Aplicar el estilo</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>Formato nuevo:</p>
+      <div class="fila"><button type="button" data-formato-op="1:1">1:1</button><button type="button" data-formato-op="4:5">4:5</button><button type="button" data-formato-op="9:16">9:16</button><button type="button" data-formato-op="16:9">16:9</button><button type="button" data-formato-op="3:2">3:2</button></div>
+      <p>Rellenar los bordes con:</p>
+      <div class="fila"><button type="button" data-borde-op="ia">IA</button><button type="button" data-borde-op="desenfocado">Foto desenfocada</button></div>
+      <button class="principal" type="button" id="hacer-ampliar">Ampliar la foto</button>
+    </div>
     <div class="trabajando panel-t">
       <p id="estado" role="status"></p>
       <progress id="barra" max="1" aria-labelledby="estado"></progress>
@@ -112,9 +154,9 @@
 <noscript><p class="nota">El editor necesita JavaScript. Actívalo en tu navegador para usarlo.</p></noscript>
 <section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos"><li>Elige una foto y ajusta el tamaño del pincel.</li><li>Pinta por encima de lo que quieres borrar.</li><li>Pulsa «Borrar lo pintado». Si queda algún resto, repite sobre él.</li></ol></div>
 <div><figure><div class="pareja"><img src="/fotos/borrar-antes.webp" alt="Una taza de café con una cucharilla" loading="lazy" width="600" height="400"><img src="/fotos/borrar-despues.webp" alt="La misma taza sin la cucharilla" loading="lazy" width="600" height="400"></div><figcaption>La cucharilla se borra y el plato se completa.</figcaption></figure></div></section>
-<section><h2>Para que salga bien</h2><ul class="lista"><li>Pinta un poco más allá del borde e incluye la sombra del objeto.</li><li>Usa «Mejor calidad» si el objeto es grande o toca otras cosas. «Rápido» basta para manchas y detalles pequeños.</li><li>Si hay varias cosas que borrar, puedes hacerlo de una en una.</li></ul></section>
-<section><h2>Preguntas frecuentes</h2><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA se descarga en tu navegador y trabaja en tu propio dispositivo. La foto no se envía ni se guarda en ningún servidor.</p></details><details><summary>¿Puedo borrar varias cosas a la vez?</summary><p>Sí. Pinta sobre todas ellas y se rellenan en la misma pasada.</p></details><details><summary>¿Puedo quitar una marca de agua?</summary><p>Solo en fotos tuyas o si tienes permiso de quien la hizo.</p></details></section>
-<section><h2>Otras herramientas</h2><div class="ejemplos"><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-fondo/">Quitar fondo.</a> La mesa desaparece y la taza queda recortada.</figcaption></figure><figure><div class="pareja"><img src="/fotos/ojo-antes.webp" alt="El ojo de un gato, borroso" loading="lazy" width="600" height="400"><img src="/fotos/ojo-despues.webp" alt="El mismo ojo, más nítido" loading="lazy" width="600" height="400"></div><figcaption><a href="/aumentar-resolucion/">Aumentar resolución.</a> El pelo y el ojo ganan detalle al pasar a 4x.</figcaption></figure></div></section>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Pinta un poco más allá del borde e incluye la sombra del objeto.</li><li>Usa «Mejor calidad» si el objeto es grande o toca otras cosas.</li><li>Si hay muchas cosas que borrar, ve poco a poco.</li></ul></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Puedo borrar varias cosas a la vez?</summary><p>Sí. Pinta sobre todas ellas y se rellenan en la misma pasada.</p></details><details><summary>¿Es gratis?</summary><p>Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua.</p></details><details><summary>¿Dónde va mi foto?</summary><p>A ningún sitio. La IA trabaja en tu propio dispositivo, dentro del navegador. La foto no se envía ni se guarda en ningún servidor.</p></details></section>
+<section><h2>Otras herramientas</h2><div class="grupo"><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-fondo/">Quitar fondo.</a> La mesa desaparece y la taza queda recortada.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img src="/fotos/cambiar-fondo.webp" alt="La misma taza sobre un fondo de color" loading="lazy" width="600" height="400"></div><figcaption><a href="/cambiar-fondo/">Cambiar fondo.</a> La misma taza, sobre un fondo de color.</figcaption></figure><figure><div class="pareja"><img src="/fotos/cohete.jpg" alt="Un cohete con torres a los lados" loading="lazy" width="600" height="400"><img src="/fotos/magico.webp" alt="El cohete sin una de las torres" loading="lazy" width="600" height="400"></div><figcaption><a href="/borrador-magico/">Borrador mágico.</a> Una torre desaparece y queda solo el cielo.</figcaption></figure><figure><div class="pareja"><img src="/fotos/mejorar-antes.webp" alt="Una taza de café apagada y oscura" loading="lazy" width="600" height="400"><img src="/fotos/mejorar-despues.webp" alt="La misma foto con mejor luz y color" loading="lazy" width="600" height="400"></div><figcaption><a href="/mejorar-foto/">Mejorar foto.</a> La foto gana luz, contraste y color.</figcaption></figure></div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section>
 </main>
 <footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
 </body>
