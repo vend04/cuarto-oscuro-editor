@@ -1,6 +1,9 @@
 // Cambia aquí tu correo de contacto. Si lo dejas vacío, no se muestra.
 export const CONTACTO = "";
 
+// Servicio de IA para editar escribiendo (código en cloudflare/ia.js).
+export const SERVICIO_IA = "https://ia.cuarto-oscuro.workers.dev/";
+
 // Versión del motor que ejecuta la IA en el navegador.
 export const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 

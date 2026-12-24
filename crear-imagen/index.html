@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crear imágenes con IA gratis desde un texto | Cuarto oscuro</title>
+<meta name="description" content="Escribe lo que imaginas y la IA crea la imagen. Gratis, sin registro y sin marca de agua.">
+<meta property="og:title" content="Crear imágenes con IA gratis desde un texto | Cuarto oscuro">
+<meta property="og:description" content="Escribe lo que imaginas y la IA crea la imagen. Gratis, sin registro y sin marca de agua.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/crear-imagen/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/crear-imagen/">
+<meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
+<meta name="theme-color" content="#191112">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script type="module" src="/js/crear.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/">Editor</a><a href="/crear-imagen/" aria-current="page">Crear imagen</a><details class="menu"><summary>Con IA</summary><div><a href="/editar-con-ia/">Editar escribiendo</a><a href="/imagen-a-imagen/">Imagen a imagen</a><a href="/cambiar-peinado/">Cambiar de peinado</a><a href="/cambiar-ropa/">Cambiar de ropa</a><a href="/retrato-profesional/">Retrato profesional</a><a href="/fotos-boda/">Fotos de boda</a></div></details><details class="menu"><summary>Eliminar</summary><div><a href="/quitar-fondo/">Quitar fondo</a><a href="/cambiar-fondo/">Cambiar fondo</a><a href="/borrar-objetos/">Borrar objetos</a><a href="/borrador-magico/">Borrador mágico</a><a href="/quitar-marca-agua/">Quitar marcas de agua</a><a href="/quitar-imperfecciones/">Quitar imperfecciones</a></div></details><details class="menu"><summary>Mejorar</summary><div><a href="/mejorar-foto/">Mejorar foto</a><a href="/enfocar-foto/">Enfocar foto</a><a href="/aumentar-resolucion/">Aumentar resolución</a><a href="/restaurar-fotos/">Restaurar fotos</a><a href="/colorear-fotos/">Colorear fotos</a></div></details><details class="menu"><summary>Transformar</summary><div><a href="/foto-a-anime/">Foto a anime</a><a href="/foto-a-boceto/">Foto a boceto</a><a href="/filtro-videojuego/">Estilo videojuego</a><a href="/ampliar-foto/">Ampliar bordes</a><a href="/crear-gif/">Crear GIF</a></div></details></nav></header>
+<main class="ancho">
+<div class="entrada"><h1>Crea imágenes con IA</h1><p>Escribe lo que imaginas y la IA lo convierte en imagen.</p></div>
+<div id="gif">
+  <label class="campo">¿Qué quieres ver?<textarea id="texto" rows="3" maxlength="800" placeholder="Un faro en una costa con niebla al amanecer"></textarea></label>
+  <div class="ideas"><button type="button" data-idea="Un faro en una costa con niebla al amanecer">Un faro en una costa con niebla al amanecer</button><button type="button" data-idea="Un zorro leyendo en una biblioteca acogedora">Un zorro leyendo en una biblioteca acogedora</button><button type="button" data-idea="Una ciudad flotante entre nubes rosas">Una ciudad flotante entre nubes rosas</button><button type="button" data-idea="Una mesa con desayuno junto a una ventana con lluvia">Una mesa con desayuno junto a una ventana con lluvia</button></div>
+  <div class="dos junto"><div><p>Estilo</p><div class="fila"><button type="button" data-estilo-op="">Libre</button><button type="button" data-estilo-op="photorealistic photograph">Fotografía</button><button type="button" data-estilo-op="anime illustration">Anime</button><button type="button" data-estilo-op="watercolor painting">Acuarela</button><button type="button" data-estilo-op="3D render">3D</button><button type="button" data-estilo-op="cinematic film still">Cine</button><button type="button" data-estilo-op="pixel art">Píxel</button></div></div>
+  <div><p>Formato</p><div class="fila"><button type="button" data-forma="1:1">1:1</button><button type="button" data-forma="4:5">4:5</button><button type="button" data-forma="9:16">9:16</button><button type="button" data-forma="16:9">16:9</button><button type="button" data-forma="3:2">3:2</button></div></div></div>
+  <div class="fila"><button class="principal" type="button" id="generar" style="flex:0 1 auto">Crear imagen</button></div>
+  <progress id="espera" hidden aria-label="Creando la imagen"></progress>
+  <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> El texto se envía a Cloudflare para crear la imagen.</p>
+  <div id="creadas" class="grupo" hidden></div>
+</div>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Di qué se ve, dónde, con qué luz y en qué estilo.</li><li>Los textos dentro de la imagen suelen salir mal. Añádelos después.</li><li>Descarga las que te gusten: al cerrar la página se pierden.</li></ul></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Cuántas imágenes puedo crear?</summary><p>Hasta 10 al día por persona, sumando las de «Editar con IA», mientras quede cuota gratis en la web.</p></details><details><summary>¿Hay algo que no se pueda pedir?</summary><p>Sí. Se bloquean los desnudos y el contenido sexual, violento o humillante.</p></details><details><summary>¿Puedo usarlas donde quiera?</summary><p>Sí, salvo para engañar o hacer daño a alguien. Es buena idea decir que están hechas con IA.</p></details></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/herramientas/">Todas las herramientas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+</body>
+</html>

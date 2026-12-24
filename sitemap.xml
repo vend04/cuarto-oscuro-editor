@@ -2,6 +2,12 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://cuarto-oscuro-editor.vercel.app/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/herramientas/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/editar-con-ia/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/imagen-a-imagen/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/cambiar-peinado/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/cambiar-ropa/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/retrato-profesional/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/fotos-boda/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/quitar-fondo/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/cambiar-fondo/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/borrar-objetos/</loc></url>
@@ -17,6 +23,7 @@
 <url><loc>https://cuarto-oscuro-editor.vercel.app/foto-a-boceto/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/filtro-videojuego/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/ampliar-foto/</loc></url>
+<url><loc>https://cuarto-oscuro-editor.vercel.app/crear-imagen/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/crear-gif/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/como-funciona/</loc></url>
 <url><loc>https://cuarto-oscuro-editor.vercel.app/privacidad/</loc></url>

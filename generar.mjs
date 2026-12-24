@@ -4,13 +4,23 @@ import { mkdirSync, writeFileSync } from "node:fs";
 // Dirección de la web. Si cambia, corrígela aquí y vuelve a generar las páginas.
 const SITIO = "https://cuarto-oscuro-editor.vercel.app";
 
-const PESTANAS = { fondo: "Quitar fondo", borrar: "Borrar", mejorar: "Mejorar", enfocar: "Enfocar", aumentar: "Aumentar", colorear: "Colorear", restaurar: "Restaurar", estilos: "Estilos", ampliar: "Ampliar" };
+const PESTANAS = { ia: "Editar con IA", fondo: "Quitar fondo", borrar: "Borrar", mejorar: "Mejorar", enfocar: "Enfocar", aumentar: "Aumentar", colorear: "Colorear", restaurar: "Restaurar", estilos: "Estilos", ampliar: "Ampliar" };
+
+// Ideas de un clic para cada modo de «Editar con IA».
+const IDEAS = {
+  editar: ["Describe el cambio. Por ejemplo: pon el fondo en una playa al atardecer", ["Cambia el fondo por una playa al atardecer", "Haz que esté nevando", "Convierte la foto en una acuarela", "Cambia el color del pelo a cobrizo", "Que parezca de noche, con luces de neón"]],
+  peinado: ["Describe el peinado. Por ejemplo: melena corta con flequillo", ["Melena corta con flequillo", "Pelo largo y ondulado", "Pelo rizado y con volumen", "Degradado corto a los lados", "Trenzas largas", "Pelo rubio platino, mismo corte"]],
+  ropa: ["Describe la ropa. Por ejemplo: chaqueta vaquera y camiseta blanca", ["Traje azul marino con camisa blanca", "Chaqueta vaquera y camiseta blanca", "Jersey de punto beige", "Abrigo largo negro y bufanda", "Vestido largo verde elegante"]],
+  retrato: ["Describe el estilo. Por ejemplo: traje oscuro y fondo gris", ["Traje oscuro y fondo gris de estudio", "Camisa blanca y oficina desenfocada", "Blazer beige y fondo claro", "Blanco y negro, fondo oscuro"]],
+  boda: ["Describe la boda. Por ejemplo: en un jardín con flores blancas", ["En un jardín con flores blancas", "En la playa al atardecer", "En una iglesia antigua con velas", "En un bosque con luces colgantes"]],
+};
+const MODOS = { editar: "Libre", peinado: "Peinado", ropa: "Ropa", retrato: "Retrato", boda: "Boda" };
 
 const op = (grupo, valores) => `<div class="fila">${valores.map(([v, n]) => `<button type="button" data-${grupo}-op="${v}">${n}</button>`).join("")}</div>`;
 const tira = (id, n, min, max, v = 0) => `<label class="campo">${n}<input class="tira" id="${id}" type="range" min="${min}" max="${max}" value="${v}"></label>`;
 
-const editor = (h, estilo) => `
-<div id="editor" data-herramienta="${h}"${estilo ? ` data-estilo="${estilo}"` : ""} data-fase="vacio">
+const editor = (h, estilo, modo) => `
+<div id="editor" data-herramienta="${h}"${estilo ? ` data-estilo="${estilo}"` : ""}${modo ? ` data-modo="${modo}"` : ""} data-fase="vacio">
   <div class="pestanas" role="group" aria-label="Herramientas">
     ${Object.entries(PESTANAS).map(([k, v]) => `<button type="button" data-elige="${k}" aria-pressed="${k === h}">${v}</button>`).join("\n      ")}
   </div>
@@ -18,7 +28,7 @@ const editor = (h, estilo) => `
     <div class="vacio sin-foto">
       <strong><span class="raton">Suelta aquí tu foto</span><span class="tactil">Elige una foto</span></strong>
       <button class="principal" type="button" data-abrir>Elegir foto</button>
-      <p>JPG, PNG o WebP, hasta 20 MB. No sale de tu dispositivo.</p>
+      <p>JPG, PNG o WebP, hasta 20 MB.</p>
       <div><p>¿No tienes una a mano? Prueba con estas:</p>
       <div class="pruebas">
         <button type="button" data-prueba="/fotos/cafe.jpg" data-nombre="cafe"><img src="/fotos/cafe.jpg" alt="Usar la foto de una taza de café" width="92" height="68"></button>
@@ -38,7 +48,15 @@ const editor = (h, estilo) => `
   </div>
   <div class="mandos">
     <p class="nota sin-foto">Elige una foto para empezar. Puedes usar varias herramientas sobre la misma.</p>
-    <p class="nota sin-foto">La primera vez, la herramienta tarda un poco en cargar. Mejor con wifi: quitar el fondo ocupa unos <span data-peso="fondo"></span>.</p>
+    <p class="nota sin-foto">Solo «Editar con IA» envía la foto a un servicio externo. Las demás herramientas trabajan en tu dispositivo.</p>
+    <div class="panel con-foto" data-panel="ia" hidden>
+      ${op("modo", Object.entries(MODOS))}
+      <label class="campo">Escribe qué quieres cambiar<textarea id="texto-ia" rows="3" maxlength="2000"></textarea></label>
+      ${Object.entries(IDEAS).map(([k, [ayuda, l]]) => `<div class="ideas" data-ideas="${k}" data-ayuda="${ayuda}" hidden>${l.map((i) => `<button type="button" data-idea="${i}">${i}</button>`).join("")}</div>`).join("\n      ")}
+      <div id="extras" class="panel"><div id="lista-extras" class="fila"></div><button type="button" id="anade-extra">Añadir otra foto</button><input type="file" id="archivo-extra" accept="image/*" hidden></div>
+      <button class="principal" type="button" id="hacer-ia">Generar</button>
+      <p><span id="quedan"></span> Esta herramienta envía la foto a Cloudflare para editarla. Usa fotos tuyas o con permiso.</p>
+    </div>
     <div class="panel con-foto" data-panel="fondo" hidden>
       <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
       <div id="opciones-fondo" class="panel" hidden>
@@ -133,6 +151,36 @@ const editor = (h, estilo) => `
 
 // Cada herramienta: página, foto de antes y después, y textos.
 const T = {
+  escribir: { tab: "ia", grupo: "Con inteligencia artificial", url: "/editar-con-ia/", nombre: "Editar escribiendo", ej: ["cafe.jpg", "ia-editar.webp", "Una taza de café sobre una mesa de madera", "La misma taza en una mesa junto a la playa", "«Cambia el fondo por una playa al atardecer»."],
+    titulo: "Editar fotos con IA escribiendo, gratis", desc: "Escribe el cambio que quieres y la IA edita tu foto. Gratis y sin registro.", h1: "Edita tu foto escribiendo", frase: "Di qué quieres cambiar con tus palabras y la IA lo hace.",
+    pasos: ["Elige tu foto.", "Escribe el cambio o pulsa una idea.", "Pulsa «Generar» y compara el antes y el después."],
+    consejos: ["Pide un cambio cada vez: sale mejor que varios a la vez.", "Di también lo que no debe cambiar: «mantén la misma taza».", "Para dejar la foto a buen tamaño, pasa después por «Aumentar»."],
+    faq: [["¿Cuántas fotos puedo editar?", "Hasta 10 al día por persona, mientras quede cuota gratis en la web. El resto de herramientas no tienen límite."], ["¿En qué idioma escribo?", "En español funciona. Si algo no lo entiende, prueba con palabras más sencillas."]] },
+  imagen: { tab: "ia", grupo: "Con inteligencia artificial", url: "/imagen-a-imagen/", nombre: "Imagen a imagen", ej: ["gato.jpg", "ia-imagen.webp", "La foto de un gato", "El mismo gato convertido en acuarela", "«Convierte la foto en una acuarela»."],
+    titulo: "Imagen a imagen con IA, gratis", desc: "Transforma una imagen en otra o combina hasta tres fotos con IA. Gratis y sin registro.", h1: "Transforma una imagen en otra", frase: "Cambia el estilo de una foto o combina hasta tres en una sola imagen.",
+    pasos: ["Elige la foto principal.", "Si quieres combinar, pulsa «Añadir otra foto».", "Escribe qué hacer con ellas y pulsa «Generar»."],
+    consejos: ["Llama a las fotos por su orden: «pon el objeto de la segunda foto en la primera».", "Para cambiar el estilo, nombra una técnica: acuarela, óleo, papel recortado.", "Las fotos con un solo protagonista combinan mejor."],
+    faq: [["¿Cuántas fotos puedo combinar?", "Tres como máximo."], ["¿Cuántas puedo hacer?", "Hasta 10 al día por persona, mientras quede cuota gratis en la web."]] },
+  peinado: { tab: "ia", modo: "peinado", grupo: "Con inteligencia artificial", url: "/cambiar-peinado/", nombre: "Cambiar de peinado", ej: ["ia-persona.webp", "ia-peinado.webp", "Un hombre con el pelo corto", "El mismo hombre con el pelo largo y ondulado", "Persona creada con IA. «Pelo largo y ondulado»."],
+    titulo: "Probar peinados con IA en tu foto, gratis", desc: "Mira cómo te quedaría otro corte o color de pelo antes de ir a la peluquería. Gratis y sin registro.", h1: "Prueba otro peinado en tu foto", frase: "Cortes, rizos, flequillos y colores, antes de pasar por la peluquería.",
+    pasos: ["Elige una foto en la que se te vea bien la cabeza.", "Pulsa un peinado o descríbelo.", "Pulsa «Generar»."],
+    consejos: ["Mejor de frente, con buena luz y sin gorro.", "Para cambiar solo el color, añade «mismo corte».", "Enséñale el resultado a tu peluquero como idea, no como promesa."],
+    faq: [["¿Cambia mi cara?", "Intenta no tocarla, pero puede variar algún detalle."], ["¿Sirve con fotos de niños?", "No. Las fotos de menores no se pueden modificar así."]] },
+  ropa: { tab: "ia", modo: "ropa", grupo: "Con inteligencia artificial", url: "/cambiar-ropa/", nombre: "Cambiar de ropa", ej: ["ia-persona.webp", "ia-ropa.webp", "Un hombre con camiseta", "El mismo hombre con traje azul marino", "Persona creada con IA. «Traje azul marino con camisa blanca»."],
+    titulo: "Cambiar de ropa en una foto con IA, gratis", desc: "Pruébate un traje, una chaqueta o un vestido en tu foto con IA. Gratis y sin registro.", h1: "Cambia de ropa en tu foto", frase: "Pruébate un traje, una chaqueta o un vestido sin salir de casa.",
+    pasos: ["Elige una foto tuya de medio cuerpo o de cuerpo entero.", "Pulsa una prenda o descríbela.", "Pulsa «Generar»."],
+    consejos: ["Di el color y el tejido: «jersey de punto beige».", "Funciona mejor si los brazos no tapan la ropa.", "Usa solo fotos tuyas o de personas que te hayan dado permiso."],
+    faq: [["¿Hay algo que no se pueda pedir?", "Sí. Se bloquean los desnudos, la ropa interior y de baño, y las fotos de menores."], ["¿Puedo usar la foto de otra persona?", "Solo si es adulta y te ha dado permiso."]] },
+  retrato: { tab: "ia", modo: "retrato", grupo: "Con inteligencia artificial", url: "/retrato-profesional/", nombre: "Retrato profesional", ej: ["ia-persona.webp", "ia-retrato.webp", "Un hombre con camiseta", "El mismo hombre en un retrato de estudio", "Persona creada con IA. «Traje oscuro y fondo gris de estudio»."],
+    titulo: "Retrato profesional con IA, gratis", desc: "Convierte una foto normal en un retrato profesional para tu currículum o LinkedIn. Gratis y sin registro.", h1: "Tu retrato profesional con IA", frase: "Convierte una foto normal en una imagen de estudio para tu currículum o tu perfil.",
+    pasos: ["Elige una foto de cara, con luz suave.", "Escoge un estilo.", "Pulsa «Generar» y revisa que te reconozcas."],
+    consejos: ["Una foto junto a una ventana da el mejor resultado.", "Si no se parece a ti, prueba con otra foto de partida.", "No la uses para documentos oficiales: necesitan una foto real."],
+    faq: [["¿Vale para el DNI o el pasaporte?", "No. Los documentos oficiales exigen fotos sin retocar."]] },
+  boda: { tab: "ia", modo: "boda", grupo: "Con inteligencia artificial", url: "/fotos-boda/", nombre: "Fotos de boda", ej: ["ia-persona.webp", "ia-boda.webp", "Un hombre con camiseta", "El mismo hombre vestido de novio en un jardín", "Persona creada con IA. «En un jardín con flores blancas»."],
+    titulo: "Fotos de boda con IA, gratis", desc: "Imagina tu foto de boda en un jardín, una playa o un bosque con IA. Gratis y sin registro.", h1: "Crea tu foto de boda con IA", frase: "Imagínate de boda en un jardín, en la playa o en un bosque con luces.",
+    pasos: ["Elige una foto tuya o de los dos.", "Escoge el lugar o descríbelo.", "Pulsa «Generar»."],
+    consejos: ["En las fotos de pareja, que se vean bien las dos caras.", "Describe también la hora: atardecer, noche, mañana con niebla.", "Es ideal para invitaciones o para buscar ideas."],
+    faq: [["¿Puedo poner a otra persona?", "Solo si es adulta y está de acuerdo."]] },
   fondo: { tab: "fondo", grupo: "Eliminar", url: "/quitar-fondo/", nombre: "Quitar fondo", ej: ["cafe.jpg", "cafe-sin-fondo.webp", "Una taza de café sobre una mesa", "La misma taza sin fondo", "La mesa desaparece y la taza queda recortada.", 1],
     titulo: "Quitar el fondo de una foto con IA, gratis", desc: "Quita el fondo de tus fotos gratis y descárgalas en PNG transparente. Sin registro y sin subir la foto.", h1: "Quita el fondo de tu foto", frase: "Descárgala en PNG transparente o ponle un color, otra foto o el fondo desenfocado.",
     pasos: ["Elige una foto en JPG, PNG o WebP.", "Pulsa «Quitar el fondo» y espera al recorte.", "Elige qué poner detrás y descárgala."],
@@ -209,11 +257,13 @@ const T = {
     consejos: ["Los fondos sencillos, como cielo, pared o mesa, dan el mejor resultado.", "Si falta mucho por rellenar, prueba primero con 4:5 o 1:1.", "9:16 es el formato de las historias y los vídeos cortos."],
     faq: [["¿La IA puede dibujar cosas nuevas?", "No. Continúa el fondo que ya hay, sin inventar objetos."]] },
 };
+const CREAR = { grupo: "Con inteligencia artificial", url: "/crear-imagen/", nombre: "Crear imagen" };
 const GIF = { grupo: "Transformar", url: "/crear-gif/", nombre: "Crear GIF" };
 
 const parejaDe = (t) => `<div class="pareja"><img src="/fotos/${t.ej[0]}" alt="${t.ej[2]}" loading="lazy" width="600" height="400"><img${t.ej[5] ? ` class="${t.ej[5] === 2 ? "entera" : "recorte"}"` : ""} src="/fotos/${t.ej[1]}" alt="${t.ej[3]}" loading="lazy" width="600" height="400"></div>`;
 const ficha = (t) => `<figure>${t.ej ? parejaDe(t) : ""}<figcaption><a href="${t.url}">${t.nombre}.</a> ${t.ej ? t.ej[4] : t.frase}</figcaption></figure>`;
 const preguntas = (l) => `<section><h2>Preguntas frecuentes</h2>${l.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>`;
+const PRIVIA = ["¿Dónde va mi foto?", "Se envía reducida a Cloudflare, que la edita y te devuelve el resultado. Nosotros no la guardamos. Las demás herramientas de la web trabajan en tu dispositivo."];
 const PRIV = ["¿Dónde va mi foto?", "A ningún sitio. La IA trabaja en tu propio dispositivo, dentro del navegador. La foto no se envía ni se guarda en ningún servidor."];
 const GRATIS = ["¿Es gratis?", "Sí. No hay límite de fotos ni hace falta registrarse, y el resultado no lleva marca de agua."];
 const MARCA = " | Cuarto oscuro";
@@ -223,27 +273,43 @@ function herramienta(k) {
   const mas = Object.values(T).filter((x) => x !== d && x.ej && x.grupo !== d.grupo && !otras.includes(x));
   return { url: d.url, titulo: d.titulo + MARCA, desc: d.desc, cuerpo: `
 <div class="entrada"><h1>${d.h1}</h1><p>${d.frase}</p></div>
-${editor(d.tab, d.estilo)}
+${editor(d.tab, d.estilo, d.modo)}
 <section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos">${d.pasos.map((p) => `<li>${p}</li>`).join("")}</ol></div>
 <div>${d.ej ? `<figure>${parejaDe(d)}<figcaption>${d.ej[4]}</figcaption></figure>` : `<h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul>`}</div></section>
 ${d.ej ? `<section><h2>Para que salga bien</h2><ul class="lista">${d.consejos.map((p) => `<li>${p}</li>`).join("")}</ul></section>` : ""}
-${preguntas([...d.faq, GRATIS, PRIV])}
+${preguntas(d.tab === "ia" ? [...d.faq, PRIVIA] : [...d.faq, GRATIS, PRIV])}
 <section><h2>Otras herramientas</h2><div class="grupo">${[...otras, ...mas].slice(0, 4).map(ficha).join("")}</div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section>` };
 }
 
-const grupos = () => [...new Set(Object.values(T).map((t) => t.grupo))].map((g) => `<section><h2>${g}</h2><div class="grupo">${Object.values(T).filter((t) => t.grupo === g).map(ficha).join("")}${g === GIF.grupo ? `<figure><div class="pareja uno"><img src="/fotos/gif.gif" alt="Un gato que pasa de foto a dibujo" loading="lazy" width="600" height="400"></div><figcaption><a href="${GIF.url}">Crear GIF.</a> Junta varias fotos en una animación.</figcaption></figure>` : ""}</div></section>`).join("");
+const grupos = () => [...new Set(Object.values(T).map((t) => t.grupo))].map((g) => `<section><h2>${g}</h2><div class="grupo">${Object.values(T).filter((t) => t.grupo === g).map(ficha).join("")}${g === CREAR.grupo ? `<figure><div class="pareja uno"><img src="/fotos/ia-crear.webp" alt="Un faro en una costa con niebla al amanecer, creado con IA" loading="lazy" width="600" height="400"></div><figcaption><a href="${CREAR.url}">Crear imagen.</a> Escribe lo que imaginas y la IA lo crea.</figcaption></figure>` : ""}${g === GIF.grupo ? `<figure><div class="pareja uno"><img src="/fotos/gif.gif" alt="Un gato que pasa de foto a dibujo" loading="lazy" width="600" height="400"></div><figcaption><a href="${GIF.url}">Crear GIF.</a> Junta varias fotos en una animación.</figcaption></figure>` : ""}</div></section>`).join("");
 
 const paginas = [
-  { url: "/", titulo: "Editor de fotos con IA, gratis y sin registro" + MARCA, desc: "Quita fondos, borra objetos, enfoca, colorea y restaura tus fotos con IA. Gratis, sin registro y sin que la foto salga de tu dispositivo.", cuerpo: `
-<div class="entrada"><h1>Edita tus fotos con IA sin subirlas a ningún sitio</h1><p>Quita fondos, borra lo que sobra, enfoca, colorea y restaura. Gratis, sin registro y sin límite de fotos.</p></div>
-${editor("fondo")}
+  { url: "/", titulo: "Editor de fotos con IA, gratis y sin registro" + MARCA, desc: "Edita tus fotos escribiendo, quita fondos, borra objetos, enfoca y restaura con IA. Gratis, sin registro y sin marcas de agua.", cuerpo: `
+<div class="portada"><div class="entrada"><h1>Editor de fotos con IA, gratis y online</h1><p>Escribe el cambio que quieres, quita fondos, borra objetos, enfoca o restaura. Sin registro y sin marcas de agua.</p><p><a class="boton principal" href="#editor">Editar una foto gratis</a></p></div>
+${parejaDe(T.retrato)}</div>
+${editor("ia")}
+<section><h2>Por qué usar Cuarto oscuro</h2><div class="tres"><div><h3>Gratis y sin registro</h3><p>Entras, editas y descargas. Sin cuenta, sin tarjeta y sin marca de agua.</p></div><div><h3>Tus fotos, en tu dispositivo</h3><p>La mayoría de herramientas funcionan dentro de tu navegador. Solo las de «Editar con IA» envían la foto, y te lo decimos antes.</p></div><div><h3>Todo en un sitio</h3><p>Puedes quitar el fondo, enfocar y cambiar el estilo de la misma foto sin volver a subirla.</p></div></div></section>
+<section><h2>Cómo se edita una foto</h2><ol class="pasos"><li>Elige una foto de tu móvil u ordenador.</li><li>Escribe qué quieres cambiar o escoge una herramienta.</li><li>Compara el antes y el después, y descárgala.</li></ol></section>
 ${grupos()}
-<section class="dos"><div><h2>Por qué es gratis</h2><p>La IA funciona en tu móvil u ordenador, no en un servidor nuestro. Como no pagamos por cada foto, tú tampoco. La primera vez tarda un poco en cargar y después va mucho más rápido.</p></div>
-<div><h2>Lo que viene</h2><p>Estamos preparando la edición con texto, para pedir cambios escribiendo, además de cambiar de peinado o de ropa, retratos profesionales e imágenes desde cero.</p></div></section>
-${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles y tabletas recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Por qué tarda la primera vez?", "Porque el navegador carga la herramienta. Algunas ocupan muy poco, como estilos o enfocar, y otras más: 46 MB para quitar fondos, 62 MB para ampliar bordes y 78 MB para colorear. No instalas nada, y cada una se carga solo cuando la usas."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}` },
+${preguntas([["¿De verdad es gratis?", "Sí. Las herramientas que funcionan en tu dispositivo no tienen límite. «Editar con IA» y «Crear imagen» permiten hasta 10 imágenes al día por persona, mientras quede cuota gratis en la web."], ["¿Dónde van mis fotos?", "Con la mayoría de herramientas, a ningún sitio: trabajan en tu navegador. «Editar con IA» envía la foto reducida a Cloudflare, que devuelve el resultado. Nosotros no guardamos ninguna."], ["¿Funciona en el móvil?", "Sí, en móviles y tabletas recientes. En los más antiguos puede tardar bastante o quedarse sin memoria con fotos grandes."], ["¿Por qué algunas herramientas tardan la primera vez?", "Porque el navegador carga la herramienta: 46 MB para quitar fondos, 62 MB para ampliar bordes y 78 MB para colorear. No instalas nada, y después va mucho más rápido."], ["¿Puedo usar las fotos para vender?", "Sí, si la foto original es tuya o tienes permiso para usarla."]])}
+<section class="cierre"><h2>Mejores fotos con menos esfuerzo</h2><a class="boton principal" href="#editor">Empezar ahora</a></section>` },
   { url: "/herramientas/", titulo: "Todas las herramientas para editar fotos con IA" + MARCA, desc: "Todas las herramientas gratuitas de Cuarto oscuro: quitar fondos, borrar objetos, enfocar, colorear, restaurar, estilos y GIF.", cuerpo: `
-<div class="entrada"><h1>Todas las herramientas</h1><p>Todas son gratis, funcionan en el navegador y puedes usar varias sobre la misma foto.</p></div>${grupos()}` },
+<div class="entrada"><h1>Todas las herramientas</h1><p>Todas son gratis y puedes usar varias sobre la misma foto.</p></div>${grupos()}` },
   ...Object.keys(T).map(herramienta),
+  { url: "/crear-imagen/", script: "crear", titulo: "Crear imágenes con IA gratis desde un texto" + MARCA, desc: "Escribe lo que imaginas y la IA crea la imagen. Gratis, sin registro y sin marca de agua.", cuerpo: `
+<div class="entrada"><h1>Crea imágenes con IA</h1><p>Escribe lo que imaginas y la IA lo convierte en imagen.</p></div>
+<div id="gif">
+  <label class="campo">¿Qué quieres ver?<textarea id="texto" rows="3" maxlength="800" placeholder="Un faro en una costa con niebla al amanecer"></textarea></label>
+  <div class="ideas">${["Un faro en una costa con niebla al amanecer", "Un zorro leyendo en una biblioteca acogedora", "Una ciudad flotante entre nubes rosas", "Una mesa con desayuno junto a una ventana con lluvia"].map((i) => `<button type="button" data-idea="${i}">${i}</button>`).join("")}</div>
+  <div class="dos junto"><div><p>Estilo</p>${op("estilo", [["", "Libre"], ["photorealistic photograph", "Fotografía"], ["anime illustration", "Anime"], ["watercolor painting", "Acuarela"], ["3D render", "3D"], ["cinematic film still", "Cine"], ["pixel art", "Píxel"]])}</div>
+  <div><p>Formato</p><div class="fila">${["1:1", "4:5", "9:16", "16:9", "3:2"].map((f) => `<button type="button" data-forma="${f}">${f}</button>`).join("")}</div></div></div>
+  <div class="fila"><button class="principal" type="button" id="generar" style="flex:0 1 auto">Crear imagen</button></div>
+  <progress id="espera" hidden aria-label="Creando la imagen"></progress>
+  <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> El texto se envía a Cloudflare para crear la imagen.</p>
+  <div id="creadas" class="grupo" hidden></div>
+</div>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Di qué se ve, dónde, con qué luz y en qué estilo.</li><li>Los textos dentro de la imagen suelen salir mal. Añádelos después.</li><li>Descarga las que te gusten: al cerrar la página se pierden.</li></ul></section>
+${preguntas([["¿Cuántas imágenes puedo crear?", "Hasta 10 al día por persona, sumando las de «Editar con IA», mientras quede cuota gratis en la web."], ["¿Hay algo que no se pueda pedir?", "Sí. Se bloquean los desnudos y el contenido sexual, violento o humillante."], ["¿Puedo usarlas donde quiera?", "Sí, salvo para engañar o hacer daño a alguien. Es buena idea decir que están hechas con IA."]])}` },
   { url: "/crear-gif/", script: "gif", titulo: "Crear un GIF con fotos, gratis" + MARCA, desc: "Convierte varias fotos en un GIF animado. Gratis, sin registro y sin subir las fotos.", cuerpo: `
 <div class="entrada"><h1>Crea un GIF con tus fotos</h1><p>Elige entre 2 y 40 fotos, ordénalas y descarga la animación.</p></div>
 <div id="gif">
@@ -263,22 +329,25 @@ ${preguntas([GRATIS, PRIV, ["¿Funciona en el móvil?", "Sí, en móviles y tabl
 <section><h2>Para que salga bien</h2><ul class="lista"><li>Usa fotos del mismo formato para que no se recorten.</li><li>Para una animación fluida, baja el tiempo a 0,1 o 0,2 segundos.</li><li>Si pesa demasiado para enviarlo, elige un tamaño menor.</li></ul></section>
 ${preguntas([["¿Puedo hacer un GIF de un vídeo?", "Todavía no. De momento solo funciona con fotos."], GRATIS, PRIV])}` },
   { url: "/como-funciona/", titulo: "Cómo funciona" + MARCA, desc: "Cómo edita tus fotos Cuarto oscuro sin subirlas a un servidor, qué se carga y qué modelos de IA usa.", cuerpo: `
-<article class="texto"><h1>Cómo funciona</h1><p>Cuarto oscuro edita tus fotos dentro del navegador. En vez de enviar la foto a un servidor con IA, trae la IA a tu dispositivo.</p>
+<article class="texto"><h1>Cómo funciona</h1><p>La mayoría de herramientas editan tus fotos dentro del navegador: en vez de enviar la foto a un servidor, traen la IA a tu dispositivo. «Editar con IA» y «Crear imagen» necesitan un modelo mucho más grande, así que usan un servicio de Cloudflare.</p>
 <h2>Qué se carga</h2><p>Cada herramienta se carga la primera vez que eliges una foto para ella y queda guardada en el navegador. Si borras los datos de navegación, se cargará otra vez.</p>
-<h2>Límites</h2><ul class="lista"><li>Archivos de hasta 20 MB y resultados de hasta 16 megapíxeles.</li><li>El estilo anime y los demás estilos trabajan a menos resolución que la foto original.</li><li>No hay límite de fotos.</li><li>La velocidad depende de tu dispositivo.</li></ul>
-<h2>Modelos y créditos</h2><ul class="lista"><li><strong>Quitar fondo:</strong> <a href="https://github.com/xuebinqin/DIS">IS-Net</a>, licencia Apache 2.0.</li><li><strong>Borrar y ampliar:</strong> <a href="https://github.com/Picsart-AI-Research/MI-GAN">MI-GAN</a>, licencia MIT, y <a href="https://github.com/advimman/lama">LaMa</a>, licencia Apache 2.0.</li><li><strong>Aumentar, enfocar y restaurar:</strong> <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, licencia BSD 3-Clause.</li><li><strong>Colorear:</strong> <a href="https://github.com/piddnad/DDColor">DDColor</a>, licencia Apache 2.0.</li><li><strong>Anime:</strong> <a href="https://github.com/bryandlee/animegan2-pytorch">AnimeGAN2 para PyTorch</a>, licencia MIT.</li><li><strong>GIF:</strong> <a href="https://github.com/mattdesl/gifenc">gifenc</a>, licencia MIT.</li><li><strong>Motor:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, licencia MIT.</li><li><strong>Letra:</strong> <a href="https://github.com/Familjen-Sthlm/Familjen-Grotesk">Familjen Grotesk</a>, licencia OFL 1.1.</li><li><strong>Fotos de prueba:</strong> dominio público (CC0), de Rachel Michetti, Stéfan van der Walt y SpaceX.</li></ul><p>Varios modelos se han comprimido para que carguen más rápido.</p></article>` },
+<h2>Límites</h2><ul class="lista"><li>Archivos de hasta 20 MB y resultados de hasta 16 megapíxeles.</li><li>El estilo anime y los demás estilos trabajan a menos resolución que la foto original.</li><li>No hay límite de fotos en las herramientas que trabajan en tu dispositivo.</li><li>«Editar con IA» y «Crear imagen»: hasta 10 imágenes al día por persona, mientras quede cuota gratis en la web. El resultado tiene cerca de 1 megapíxel.</li><li>La velocidad depende de tu dispositivo.</li></ul>
+<h2>Modelos y créditos</h2><ul class="lista"><li><strong>Editar con IA y crear imagen:</strong> <a href="https://bfl.ai">FLUX.2 [klein]</a> de Black Forest Labs, en Cloudflare Workers AI.</li><li><strong>Quitar fondo:</strong> <a href="https://github.com/xuebinqin/DIS">IS-Net</a>, licencia Apache 2.0.</li><li><strong>Borrar y ampliar:</strong> <a href="https://github.com/Picsart-AI-Research/MI-GAN">MI-GAN</a>, licencia MIT, y <a href="https://github.com/advimman/lama">LaMa</a>, licencia Apache 2.0.</li><li><strong>Aumentar, enfocar y restaurar:</strong> <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a>, licencia BSD 3-Clause.</li><li><strong>Colorear:</strong> <a href="https://github.com/piddnad/DDColor">DDColor</a>, licencia Apache 2.0.</li><li><strong>Anime:</strong> <a href="https://github.com/bryandlee/animegan2-pytorch">AnimeGAN2 para PyTorch</a>, licencia MIT.</li><li><strong>GIF:</strong> <a href="https://github.com/mattdesl/gifenc">gifenc</a>, licencia MIT.</li><li><strong>Motor:</strong> <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, licencia MIT.</li><li><strong>Letra:</strong> <a href="https://github.com/Familjen-Sthlm/Familjen-Grotesk">Familjen Grotesk</a>, licencia OFL 1.1.</li><li><strong>Fotos de prueba:</strong> dominio público (CC0), de Rachel Michetti, Stéfan van der Walt y SpaceX.</li></ul><p>Varios modelos se han comprimido para que carguen más rápido.</p></article>` },
   { url: "/privacidad/", titulo: "Privacidad" + MARCA, desc: "Qué pasa con tus fotos y tus datos en Cuarto oscuro.", cuerpo: `
-<article class="texto"><h1>Privacidad</h1><p>Tus fotos no salen de tu dispositivo. No las recibimos, no las guardamos y no podemos verlas.</p>
-<h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y cargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Vercel</strong>, donde está alojada la web y la mayoría de las herramientas.</li><li><strong>jsDelivr</strong>, de donde se carga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se carga la herramienta de quitar fondo.</li></ul>
+<article class="texto"><h1>Privacidad</h1><p>Con la mayoría de herramientas, tus fotos no salen de tu dispositivo. Solo «Editar con IA» y «Crear imagen» usan un servicio externo. Nosotros no guardamos ninguna foto.</p>
+<h2>Editar con IA y crear imagen</h2><p>Al pulsar el botón, la foto reducida y el texto que escribes se envían a Cloudflare, que revisa que se puedan usar, crea la imagen y la devuelve. Cloudflare indica que no conserva los datos que pasan por estos modelos. Para contar las imágenes de cada persona se guarda, durante dos días, un código creado a partir de la dirección IP, que no permite ver la dirección.</p>
+<h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y cargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Cloudflare</strong>, cuando usas «Editar con IA» o «Crear imagen».</li><li><strong>Vercel</strong>, donde está alojada la web y la mayoría de las herramientas.</li><li><strong>jsDelivr</strong>, de donde se carga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se carga la herramienta de quitar fondo.</li></ul>
 <h2>Qué se guarda en tu navegador</h2><p>Las herramientas que ya has usado, para no cargarlas otra vez. Puedes borrarlas desde los ajustes de tu navegador, en los datos de esta web.</p>
-<h2>Cambios</h2><p>Si alguna herramienta futura necesita enviar la foto a un servicio externo, se avisará antes de usarla.</p><p data-contacto hidden></p></article>` },
+<h2>Cambios</h2><p>Si otra herramienta necesita enviar la foto a un servicio externo, se avisará antes de usarla.</p><p data-contacto hidden></p></article>` },
   { url: "/condiciones/", titulo: "Condiciones de uso" + MARCA, desc: "Condiciones de uso de Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Condiciones de uso</h1><p>Cuarto oscuro es gratis. Al usarlo aceptas estas condiciones.</p>
-<h2>Tus fotos</h2><ul class="lista"><li>Las fotos que editas y los resultados siguen siendo tuyos.</li><li>Usa solo fotos tuyas o con permiso de su autor y de quien aparece en ellas.</li><li>No borres marcas de agua ni firmas de fotos ajenas sin permiso.</li><li>No uses la web para engañar, acosar ni humillar a nadie.</li></ul>
+<h2>Tus fotos</h2><ul class="lista"><li>Las fotos que editas y los resultados siguen siendo tuyos.</li><li>Usa solo fotos tuyas o con permiso de su autor y de quien aparece en ellas.</li><li>No borres marcas de agua ni firmas de fotos ajenas sin permiso.</li><li>No uses la web para engañar, acosar ni humillar a nadie, ni para crear desnudos o contenido sexual.</li><li>No cambies la ropa, el pelo ni el aspecto de menores.</li></ul>
 <h2>Resultados</h2><p>La IA puede equivocarse. Revisa la foto antes de usarla y guarda siempre la original. La web se ofrece tal como es, sin garantía de que funcione en todos los dispositivos.</p><p data-contacto hidden></p></article>` },
 ];
 
-const NAV = [["/", "Editor"], ["/herramientas/", "Herramientas"], ["/crear-gif/", "Crear GIF"]];
+const menu = (n, l) => `<details class="menu"><summary>${n}</summary><div>${l.map((t) => `<a href="${t.url}">${t.nombre}</a>`).join("")}</div></details>`;
+const deGrupo = (n) => Object.values(T).filter((t) => t.grupo === n);
+const NAV = (u) => `<a href="/"${u === "/" ? ' aria-current="page"' : ""}>Editor</a><a href="/crear-imagen/"${u === "/crear-imagen/" ? ' aria-current="page"' : ""}>Crear imagen</a>` + menu("Con IA", deGrupo("Con inteligencia artificial")) + menu("Eliminar", deGrupo("Eliminar")) + menu("Mejorar", deGrupo("Mejorar y restaurar")) + menu("Transformar", [...deGrupo("Transformar"), GIF]);
 const pagina = (p) => `<!doctype html>
 <html lang="es">
 <head>
@@ -303,10 +372,10 @@ const pagina = (p) => `<!doctype html>
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "Cuarto oscuro", url: SITIO + "/", description: p.desc, inLanguage: "es", applicationCategory: "MultimediaApplication", operatingSystem: "Cualquiera", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } })}</script>` : ""}
 </head>
 <body>
-<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal">${NAV.map(([u, n]) => `<a href="${u}"${u === p.url ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav></header>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal">${NAV(p.url)}</nav></header>
 <main class="ancho">${p.cuerpo}
 </main>
-<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/herramientas/">Todas las herramientas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
 </body>
 </html>
 `;

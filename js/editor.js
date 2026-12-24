@@ -1,4 +1,5 @@
 import { CONTACTO, MODELOS } from "./config.js";
+import { pideIA, quedan, textoQuedan } from "./ia.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -11,13 +12,19 @@ if (CONTACTO) for (const e of $$("[data-contacto]")) {
   e.hidden = false;
 }
 
+// Menús de la cabecera: solo uno abierto, y se cierran al pulsar fuera o con Escape.
+const menus = $$(".menu"), cierra = (menos) => menus.forEach((m) => m !== menos && (m.open = false));
+menus.forEach((m) => m.addEventListener("toggle", () => m.open && cierra(m)));
+addEventListener("click", (e) => { if (!e.target.closest(".menu")) cierra(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") cierra(); });
+
 const editor = $("#editor");
 if (editor) inicia();
 
 function inicia() {
   const LADO_MAX = 4096, PIXELES_MAX = 16e6, PESO_MAX = 20 * 1024 * 1024;
   const vista = $("#vista"), pincel = $("#pincel"), antes = $("#antes"), lienzo = $("#lienzo");
-  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: false, estilo: editor.dataset.estilo || "anime", fuerza: "normal", formato: "1:1", relleno2: "ia", nombre: "foto" };
+  const estado = { original: null, actual: null, historial: [], recorte: null, base: null, relleno: "transparente", imagenFondo: null, herramienta: editor.dataset.herramienta, ocupado: false, escala: 2, calidad: false, estilo: editor.dataset.estilo || "anime", fuerza: "normal", formato: "1:1", relleno2: "ia", modo: editor.dataset.modo || "editar", extras: [], nombre: "foto" };
 
   const crea = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
   const copia = (c) => { const d = crea(c.width, c.height); d.getContext("2d").drawImage(c, 0, 0); return d; };
@@ -96,8 +103,11 @@ function inicia() {
     for (const b of $$("[data-elige]")) b.setAttribute("aria-pressed", b.dataset.elige === h);
     for (const p of $$("[data-panel]")) p.hidden = p.dataset.panel !== h;
     for (const b of $$("[data-calidad]")) b.setAttribute("aria-pressed", (b.dataset.calidad === "si") === estado.calidad);
-    for (const [k, v] of [["estilo", estado.estilo], ["fuerza", estado.fuerza], ["formato", estado.formato], ["borde", estado.relleno2]])
+    for (const [k, v] of [["estilo", estado.estilo], ["fuerza", estado.fuerza], ["formato", estado.formato], ["borde", estado.relleno2], ["modo", estado.modo]])
       for (const b of $$(`[data-${k}-op]`)) b.setAttribute("aria-pressed", b.dataset[k + "Op"] === v);
+    for (const s of $$("[data-ideas]")) s.hidden = s.dataset.ideas !== estado.modo;
+    $("#extras").hidden = estado.modo !== "editar";
+    $("#texto-ia").placeholder = $(`[data-ideas=${estado.modo}]`).dataset.ayuda;
     pincel.hidden = h !== "borrar" || !c;
     if (!c) return;
     $("#opciones-fondo").hidden = !estado.recorte;
@@ -120,6 +130,7 @@ function inicia() {
 
   // Carga la herramienta en cuanto hay una foto, para que esté lista al pulsar el botón.
   function precarga() {
+    if (estado.actual) mira();
     if (estado.ocupado || !estado.actual || navigator.connection?.saveData) return;
     const h = estado.herramienta;
     const nombre = {
@@ -177,8 +188,8 @@ function inicia() {
         memoria: "A este dispositivo le falta memoria para esta foto. Cierra otras pestañas o prueba con una más pequeña.",
         vacio: "No se distingue un protagonista en la foto. Funciona mejor si destaca sobre el fondo.",
       };
-      if (!t[e.message]) console.error(e);
-      mensaje(t[e.message] || "Algo ha fallado. Vuelve a intentarlo.", e.message !== "cancelado");
+      if (!t[e.message] && !e.aviso) console.error(e);
+      mensaje(t[e.message] || e.aviso || "Algo ha fallado. Vuelve a intentarlo.", e.message !== "cancelado");
     }
     estado.ocupado = false;
     editor.dataset.fase = "foto";
@@ -382,6 +393,35 @@ function inicia() {
     cambia(termina(c, o, Math.round(o.width * f), Math.round(o.height * f)));
   });
 
+  // Editar escribiendo: es la única herramienta que envía la foto, reducida, a un servicio externo.
+  const ponQuedan = (n) => ($("#quedan").textContent = textoQuedan(n));
+  let preguntado = false;
+  const mira = () => { if (!preguntado && estado.herramienta === "ia") { preguntado = true; quedan().then(ponQuedan); } };
+  const edita = () => {
+    const texto = $("#texto-ia").value.trim();
+    if (texto.length < 3) { mensaje("Escribe qué quieres cambiar o pulsa una idea.", true); return $("#texto-ia").focus(); }
+    ejecuta(async () => {
+      const o = estado.actual, corte = new AbortController();
+      cancelar = () => corte.abort();
+      progreso("Revelando. Suele tardar unos segundos…", null);
+      const r = await pideIA({ herramienta: estado.modo, texto, fotos: [o, ...(estado.modo === "editar" ? estado.extras : [])], proporcion: Math.min(2, Math.max(0.5, o.width / o.height)), senal: corte.signal });
+      ponQuedan(r.quedan);
+      const b = await createImageBitmap(r.blob), c = crea(b.width, b.height);
+      c.getContext("2d").drawImage(b, 0, 0);
+      cambia(c);
+    });
+  };
+  function pintaExtras() {
+    $("#lista-extras").replaceChildren(...estado.extras.map((c, i) => {
+      const b = document.createElement("button"), m = reducida(c, 56, 56 * c.height / c.width);
+      b.type = "button"; b.title = "Quitar"; b.setAttribute("aria-label", `Quitar la foto ${i + 2}`);
+      b.append(m, `Foto ${i + 2} ✕`);
+      b.onclick = () => { estado.extras.splice(i, 1); pintaExtras(); };
+      return b;
+    }));
+    $("#anade-extra").disabled = estado.extras.length >= 2;
+  }
+
   // Mejorar: vista previa en pequeño mientras se mueven los controles y foto completa al aplicar.
   const ajustes = () => ({ auto: $("#auto").checked, luz: +$("#a-luz").value, contraste: +$("#a-contraste").value, color: +$("#a-color").value, nitidez: +$("#a-nitidez").value });
   let previa = 0, pendiente = false;
@@ -482,6 +522,15 @@ function inicia() {
   $("#hacer-fondo").addEventListener("click", quitaFondo);
   $("#hacer-borrar").addEventListener("click", borraMarcado);
   $("#hacer-aumentar").addEventListener("click", aumenta);
+  $("#hacer-ia").addEventListener("click", edita);
+  $$("[data-idea]").forEach((b) => b.addEventListener("click", () => { $("#texto-ia").value = b.dataset.idea; mensaje(""); }));
+  $("#anade-extra").addEventListener("click", () => $("#archivo-extra").click());
+  $("#archivo-extra").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try { const b = await createImageBitmap(f, { imageOrientation: "from-image" }), k = Math.min(1, 1024 / Math.max(b.width, b.height)), c = crea(Math.round(b.width * k), Math.round(b.height * k)); c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); estado.extras.push(c); pintaExtras(); }
+    catch { mensaje("No se puede abrir este archivo. Usa una foto en JPG, PNG o WebP.", true); }
+  });
   $("#hacer-enfocar").addEventListener("click", enfoca);
   $("#hacer-colorear").addEventListener("click", colorea);
   $("#hacer-restaurar").addEventListener("click", restaura);
@@ -489,8 +538,8 @@ function inicia() {
   $("#hacer-mejorar").addEventListener("click", mejora);
   $("#hacer-ampliar").addEventListener("click", amplia);
   $("#ajustes").addEventListener("input", previsualiza);
-  for (const [k, campo] of [["estilo", "estilo"], ["fuerza", "fuerza"], ["formato", "formato"], ["borde", "relleno2"]])
-    $$(`[data-${k}-op]`).forEach((b) => b.addEventListener("click", () => { estado[campo] = b.dataset[k + "Op"]; mensaje(""); paneles(); precarga(); }));
+  for (const [k, campo] of [["estilo", "estilo"], ["fuerza", "fuerza"], ["formato", "formato"], ["borde", "relleno2"], ["modo", "modo"]])
+    $$(`[data-${k}-op]`).forEach((b) => b.addEventListener("click", () => { estado[campo] = b.dataset[k + "Op"]; if (k === "modo") $("#texto-ia").value = ""; mensaje(""); paneles(); precarga(); }));
   $("#limpiar").addEventListener("click", () => pincel.getContext("2d").clearRect(0, 0, pincel.width, pincel.height));
   $$("[data-escala]").forEach((b) => b.addEventListener("click", () => { estado.escala = +b.dataset.escala; paneles(); }));
   $$("[data-calidad]").forEach((b) => b.addEventListener("click", () => { estado.calidad = b.dataset.calidad === "si"; paneles(); precarga(); }));

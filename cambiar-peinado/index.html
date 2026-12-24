@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Probar peinados con IA en tu foto, gratis | Cuarto oscuro</title>
+<meta name="description" content="Mira cómo te quedaría otro corte o color de pelo antes de ir a la peluquería. Gratis y sin registro.">
+<meta property="og:title" content="Probar peinados con IA en tu foto, gratis | Cuarto oscuro">
+<meta property="og:description" content="Mira cómo te quedaría otro corte o color de pelo antes de ir a la peluquería. Gratis y sin registro.">
+<meta property="og:locale" content="es_ES">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cuarto-oscuro-editor.vercel.app/cambiar-peinado/">
+<meta property="og:image" content="https://cuarto-oscuro-editor.vercel.app/fotos/compartir.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://cuarto-oscuro-editor.vercel.app/cambiar-peinado/">
+<meta name="google-site-verification" content="C1Ka4GF_E4sQep5TaQfRBJNLreeZiKYltGVle8bZsNU">
+<meta name="theme-color" content="#191112">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fuentes/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/estilo.css">
+<script type="module" src="/js/editor.js"></script>
+</head>
+<body>
+<header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal"><a href="/">Editor</a><a href="/crear-imagen/">Crear imagen</a><details class="menu"><summary>Con IA</summary><div><a href="/editar-con-ia/">Editar escribiendo</a><a href="/imagen-a-imagen/">Imagen a imagen</a><a href="/cambiar-peinado/">Cambiar de peinado</a><a href="/cambiar-ropa/">Cambiar de ropa</a><a href="/retrato-profesional/">Retrato profesional</a><a href="/fotos-boda/">Fotos de boda</a></div></details><details class="menu"><summary>Eliminar</summary><div><a href="/quitar-fondo/">Quitar fondo</a><a href="/cambiar-fondo/">Cambiar fondo</a><a href="/borrar-objetos/">Borrar objetos</a><a href="/borrador-magico/">Borrador mágico</a><a href="/quitar-marca-agua/">Quitar marcas de agua</a><a href="/quitar-imperfecciones/">Quitar imperfecciones</a></div></details><details class="menu"><summary>Mejorar</summary><div><a href="/mejorar-foto/">Mejorar foto</a><a href="/enfocar-foto/">Enfocar foto</a><a href="/aumentar-resolucion/">Aumentar resolución</a><a href="/restaurar-fotos/">Restaurar fotos</a><a href="/colorear-fotos/">Colorear fotos</a></div></details><details class="menu"><summary>Transformar</summary><div><a href="/foto-a-anime/">Foto a anime</a><a href="/foto-a-boceto/">Foto a boceto</a><a href="/filtro-videojuego/">Estilo videojuego</a><a href="/ampliar-foto/">Ampliar bordes</a><a href="/crear-gif/">Crear GIF</a></div></details></nav></header>
+<main class="ancho">
+<div class="entrada"><h1>Prueba otro peinado en tu foto</h1><p>Cortes, rizos, flequillos y colores, antes de pasar por la peluquería.</p></div>
+
+<div id="editor" data-herramienta="ia" data-modo="peinado" data-fase="vacio">
+  <div class="pestanas" role="group" aria-label="Herramientas">
+    <button type="button" data-elige="ia" aria-pressed="true">Editar con IA</button>
+      <button type="button" data-elige="fondo" aria-pressed="false">Quitar fondo</button>
+      <button type="button" data-elige="borrar" aria-pressed="false">Borrar</button>
+      <button type="button" data-elige="mejorar" aria-pressed="false">Mejorar</button>
+      <button type="button" data-elige="enfocar" aria-pressed="false">Enfocar</button>
+      <button type="button" data-elige="aumentar" aria-pressed="false">Aumentar</button>
+      <button type="button" data-elige="colorear" aria-pressed="false">Colorear</button>
+      <button type="button" data-elige="restaurar" aria-pressed="false">Restaurar</button>
+      <button type="button" data-elige="estilos" aria-pressed="false">Estilos</button>
+      <button type="button" data-elige="ampliar" aria-pressed="false">Ampliar</button>
+  </div>
+  <div class="mesa">
+    <div class="vacio sin-foto">
+      <strong><span class="raton">Suelta aquí tu foto</span><span class="tactil">Elige una foto</span></strong>
+      <button class="principal" type="button" data-abrir>Elegir foto</button>
+      <p>JPG, PNG o WebP, hasta 20 MB.</p>
+      <div><p>¿No tienes una a mano? Prueba con estas:</p>
+      <div class="pruebas">
+        <button type="button" data-prueba="/fotos/cafe.jpg" data-nombre="cafe"><img src="/fotos/cafe.jpg" alt="Usar la foto de una taza de café" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/gato.jpg" data-nombre="gato"><img src="/fotos/gato.jpg" alt="Usar la foto de un gato" width="92" height="68"></button>
+        <button type="button" data-prueba="/fotos/cohete.jpg" data-nombre="cohete"><img src="/fotos/cohete.jpg" alt="Usar la foto de un cohete" width="92" height="68"></button>
+      </div></div>
+    </div>
+    <div id="lienzo" class="con-foto-lienzo">
+      <canvas id="vista" role="img" aria-label="Tu foto"></canvas>
+      <canvas id="antes" hidden></canvas>
+      <canvas id="pincel" hidden aria-label="Pinta sobre lo que quieres borrar"></canvas>
+      <div id="aro"></div>
+      <div class="bano"></div>
+      <input id="corte" type="range" min="0" max="100" value="50" aria-label="Comparar el antes y el después" hidden>
+    </div>
+    <span id="medidas"></span>
+  </div>
+  <div class="mandos">
+    <p class="nota sin-foto">Elige una foto para empezar. Puedes usar varias herramientas sobre la misma.</p>
+    <p class="nota sin-foto">Solo «Editar con IA» envía la foto a un servicio externo. Las demás herramientas trabajan en tu dispositivo.</p>
+    <div class="panel con-foto" data-panel="ia" hidden>
+      <div class="fila"><button type="button" data-modo-op="editar">Libre</button><button type="button" data-modo-op="peinado">Peinado</button><button type="button" data-modo-op="ropa">Ropa</button><button type="button" data-modo-op="retrato">Retrato</button><button type="button" data-modo-op="boda">Boda</button></div>
+      <label class="campo">Escribe qué quieres cambiar<textarea id="texto-ia" rows="3" maxlength="2000"></textarea></label>
+      <div class="ideas" data-ideas="editar" data-ayuda="Describe el cambio. Por ejemplo: pon el fondo en una playa al atardecer" hidden><button type="button" data-idea="Cambia el fondo por una playa al atardecer">Cambia el fondo por una playa al atardecer</button><button type="button" data-idea="Haz que esté nevando">Haz que esté nevando</button><button type="button" data-idea="Convierte la foto en una acuarela">Convierte la foto en una acuarela</button><button type="button" data-idea="Cambia el color del pelo a cobrizo">Cambia el color del pelo a cobrizo</button><button type="button" data-idea="Que parezca de noche, con luces de neón">Que parezca de noche, con luces de neón</button></div>
+      <div class="ideas" data-ideas="peinado" data-ayuda="Describe el peinado. Por ejemplo: melena corta con flequillo" hidden><button type="button" data-idea="Melena corta con flequillo">Melena corta con flequillo</button><button type="button" data-idea="Pelo largo y ondulado">Pelo largo y ondulado</button><button type="button" data-idea="Pelo rizado y con volumen">Pelo rizado y con volumen</button><button type="button" data-idea="Degradado corto a los lados">Degradado corto a los lados</button><button type="button" data-idea="Trenzas largas">Trenzas largas</button><button type="button" data-idea="Pelo rubio platino, mismo corte">Pelo rubio platino, mismo corte</button></div>
+      <div class="ideas" data-ideas="ropa" data-ayuda="Describe la ropa. Por ejemplo: chaqueta vaquera y camiseta blanca" hidden><button type="button" data-idea="Traje azul marino con camisa blanca">Traje azul marino con camisa blanca</button><button type="button" data-idea="Chaqueta vaquera y camiseta blanca">Chaqueta vaquera y camiseta blanca</button><button type="button" data-idea="Jersey de punto beige">Jersey de punto beige</button><button type="button" data-idea="Abrigo largo negro y bufanda">Abrigo largo negro y bufanda</button><button type="button" data-idea="Vestido largo verde elegante">Vestido largo verde elegante</button></div>
+      <div class="ideas" data-ideas="retrato" data-ayuda="Describe el estilo. Por ejemplo: traje oscuro y fondo gris" hidden><button type="button" data-idea="Traje oscuro y fondo gris de estudio">Traje oscuro y fondo gris de estudio</button><button type="button" data-idea="Camisa blanca y oficina desenfocada">Camisa blanca y oficina desenfocada</button><button type="button" data-idea="Blazer beige y fondo claro">Blazer beige y fondo claro</button><button type="button" data-idea="Blanco y negro, fondo oscuro">Blanco y negro, fondo oscuro</button></div>
+      <div class="ideas" data-ideas="boda" data-ayuda="Describe la boda. Por ejemplo: en un jardín con flores blancas" hidden><button type="button" data-idea="En un jardín con flores blancas">En un jardín con flores blancas</button><button type="button" data-idea="En la playa al atardecer">En la playa al atardecer</button><button type="button" data-idea="En una iglesia antigua con velas">En una iglesia antigua con velas</button><button type="button" data-idea="En un bosque con luces colgantes">En un bosque con luces colgantes</button></div>
+      <div id="extras" class="panel"><div id="lista-extras" class="fila"></div><button type="button" id="anade-extra">Añadir otra foto</button><input type="file" id="archivo-extra" accept="image/*" hidden></div>
+      <button class="principal" type="button" id="hacer-ia">Generar</button>
+      <p><span id="quedan"></span> Esta herramienta envía la foto a Cloudflare para editarla. Usa fotos tuyas o con permiso.</p>
+    </div>
+    <div class="panel con-foto" data-panel="fondo" hidden>
+      <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
+      <div id="opciones-fondo" class="panel" hidden>
+        <p>Elige qué poner detrás:</p>
+        <div class="fila">
+          <button type="button" data-relleno="transparente">Transparente</button>
+          <button type="button" data-relleno="blanco">Blanco</button>
+          <button type="button" data-relleno="desenfocado">Desenfocado</button>
+          <button type="button" id="elige-imagen" data-imagen>Otra foto</button>
+          <button type="button" data-relleno="color">Color</button>
+          <input type="color" id="color" value="#ffb199" aria-label="Color del fondo">
+        </div>
+        <input type="file" id="archivo-fondo" accept="image/*" hidden>
+      </div>
+    </div>
+    <div class="panel con-foto" data-panel="borrar" hidden>
+      <p>Pinta por encima de lo que sobra, un poco más allá del borde.</p>
+      <label class="campo">Tamaño del pincel<input class="tira" id="grosor" type="range" min="8" max="110" value="36"></label>
+      <div class="fila">
+        <button type="button" data-calidad="no">Rápido</button>
+        <button type="button" data-calidad="si">Mejor calidad</button>
+      </div>
+      <p>«Mejor calidad» carga <span data-peso="borrarCalidad"></span> la primera vez.</p>
+      <button class="principal" type="button" id="hacer-borrar">Borrar lo pintado</button>
+      <button type="button" id="limpiar">Quitar la marca</button>
+    </div>
+    <div class="panel con-foto" data-panel="aumentar" hidden>
+      <div class="fila">
+        <button type="button" data-escala="2">2x</button>
+        <button type="button" data-escala="4">4x</button>
+      </div>
+      <p id="nota-aumentar"></p>
+      <button class="principal" type="button" id="hacer-aumentar">Aumentar resolución</button>
+    </div>
+    <div class="panel con-foto" data-panel="mejorar" hidden>
+      <div class="panel" id="ajustes">
+        <label class="marca-si"><input type="checkbox" id="auto" checked> Equilibrar la luz sola</label>
+        <label class="campo">Luz<input class="tira" id="a-luz" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Contraste<input class="tira" id="a-contraste" type="range" min="-50" max="50" value="0"></label>
+        <label class="campo">Color<input class="tira" id="a-color" type="range" min="-70" max="70" value="0"></label>
+        <label class="campo">Nitidez<input class="tira" id="a-nitidez" type="range" min="0" max="100" value="0"></label>
+      </div>
+      <button class="principal" type="button" id="hacer-mejorar">Aplicar</button>
+    </div>
+    <div class="panel con-foto" data-panel="enfocar" hidden>
+      <p>¿Cómo de borrosa está?</p>
+      <div class="fila"><button type="button" data-fuerza-op="normal">Un poco</button><button type="button" data-fuerza-op="mucho">Mucho</button></div>
+      <button class="principal" type="button" id="hacer-enfocar">Enfocar la foto</button>
+    </div>
+    <div class="panel con-foto" data-panel="colorear" hidden>
+      <p>Pone color a fotos en blanco y negro. La primera vez carga unos <span data-peso="colorear"></span>.</p>
+      <button class="principal" type="button" id="hacer-colorear">Poner color</button>
+    </div>
+    <div class="panel con-foto" data-panel="restaurar" hidden>
+      <p>Limpia, enfoca y recupera el contraste de una foto antigua.</p>
+      <label class="marca-si"><input type="checkbox" id="restaurar-color"> Ponerle también color</label>
+      <button class="principal" type="button" id="hacer-restaurar">Restaurar la foto</button>
+      <p>Para rayas y manchas, usa después «Borrar».</p>
+    </div>
+    <div class="panel con-foto" data-panel="estilos" hidden>
+      <div class="fila"><button type="button" data-estilo-op="anime">Anime</button><button type="button" data-estilo-op="lapiz">Lápiz</button><button type="button" data-estilo-op="colores">Lápices de color</button><button type="button" data-estilo-op="comic">Cómic</button><button type="button" data-estilo-op="videojuego">Videojuego</button></div>
+      <button class="principal" type="button" id="hacer-estilo">Aplicar el estilo</button>
+    </div>
+    <div class="panel con-foto" data-panel="ampliar" hidden>
+      <p>Formato nuevo:</p>
+      <div class="fila"><button type="button" data-formato-op="1:1">1:1</button><button type="button" data-formato-op="4:5">4:5</button><button type="button" data-formato-op="9:16">9:16</button><button type="button" data-formato-op="16:9">16:9</button><button type="button" data-formato-op="3:2">3:2</button></div>
+      <p>Rellenar los bordes con:</p>
+      <div class="fila"><button type="button" data-borde-op="ia">IA</button><button type="button" data-borde-op="desenfocado">Foto desenfocada</button></div>
+      <button class="principal" type="button" id="hacer-ampliar">Ampliar la foto</button>
+    </div>
+    <div class="trabajando panel-t">
+      <p id="estado" role="status"></p>
+      <progress id="barra" max="1" aria-labelledby="estado"></progress>
+      <button type="button" id="cancelar">Cancelar</button>
+    </div>
+    <p id="mensaje" role="status"></p>
+    <div class="salida con-foto">
+      <div class="fila">
+        <button type="button" id="comparar" aria-pressed="false" disabled>Antes y después</button>
+        <button type="button" id="deshacer" disabled>Deshacer</button>
+      </div>
+      <div class="fila">
+        <select id="formato" aria-label="Formato de descarga"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <button class="principal" type="button" id="descargar" disabled>Descargar</button>
+      </div>
+      <button type="button" data-abrir>Abrir otra foto</button>
+    </div>
+    <input type="file" id="archivo" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+  </div>
+</div>
+<noscript><p class="nota">El editor necesita JavaScript. Actívalo en tu navegador para usarlo.</p></noscript>
+<section class="dos"><div><h2>Cómo se hace</h2><ol class="pasos"><li>Elige una foto en la que se te vea bien la cabeza.</li><li>Pulsa un peinado o descríbelo.</li><li>Pulsa «Generar».</li></ol></div>
+<div><figure><div class="pareja"><img src="/fotos/ia-persona.webp" alt="Un hombre con el pelo corto" loading="lazy" width="600" height="400"><img src="/fotos/ia-peinado.webp" alt="El mismo hombre con el pelo largo y ondulado" loading="lazy" width="600" height="400"></div><figcaption>Persona creada con IA. «Pelo largo y ondulado».</figcaption></figure></div></section>
+<section><h2>Para que salga bien</h2><ul class="lista"><li>Mejor de frente, con buena luz y sin gorro.</li><li>Para cambiar solo el color, añade «mismo corte».</li><li>Enséñale el resultado a tu peluquero como idea, no como promesa.</li></ul></section>
+<section><h2>Preguntas frecuentes</h2><details><summary>¿Cambia mi cara?</summary><p>Intenta no tocarla, pero puede variar algún detalle.</p></details><details><summary>¿Sirve con fotos de niños?</summary><p>No. Las fotos de menores no se pueden modificar así.</p></details><details><summary>¿Dónde va mi foto?</summary><p>Se envía reducida a Cloudflare, que la edita y te devuelve el resultado. Nosotros no la guardamos. Las demás herramientas de la web trabajan en tu dispositivo.</p></details></section>
+<section><h2>Otras herramientas</h2><div class="grupo"><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa de madera" loading="lazy" width="600" height="400"><img src="/fotos/ia-editar.webp" alt="La misma taza en una mesa junto a la playa" loading="lazy" width="600" height="400"></div><figcaption><a href="/editar-con-ia/">Editar escribiendo.</a> «Cambia el fondo por una playa al atardecer».</figcaption></figure><figure><div class="pareja"><img src="/fotos/gato.jpg" alt="La foto de un gato" loading="lazy" width="600" height="400"><img src="/fotos/ia-imagen.webp" alt="El mismo gato convertido en acuarela" loading="lazy" width="600" height="400"></div><figcaption><a href="/imagen-a-imagen/">Imagen a imagen.</a> «Convierte la foto en una acuarela».</figcaption></figure><figure><div class="pareja"><img src="/fotos/ia-persona.webp" alt="Un hombre con camiseta" loading="lazy" width="600" height="400"><img src="/fotos/ia-ropa.webp" alt="El mismo hombre con traje azul marino" loading="lazy" width="600" height="400"></div><figcaption><a href="/cambiar-ropa/">Cambiar de ropa.</a> Persona creada con IA. «Traje azul marino con camisa blanca».</figcaption></figure><figure><div class="pareja"><img src="/fotos/cafe.jpg" alt="Una taza de café sobre una mesa" loading="lazy" width="600" height="400"><img class="recorte" src="/fotos/cafe-sin-fondo.webp" alt="La misma taza sin fondo" loading="lazy" width="600" height="400"></div><figcaption><a href="/quitar-fondo/">Quitar fondo.</a> La mesa desaparece y la taza queda recortada.</figcaption></figure></div><p style="margin-top:1.5rem"><a href="/herramientas/">Ver todas las herramientas</a></p></section>
+</main>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/herramientas/">Todas las herramientas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+</body>
+</html>
