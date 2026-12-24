@@ -55,7 +55,7 @@ const editor = (h, estilo, modo) => `
       ${Object.entries(IDEAS).map(([k, [ayuda, l]]) => `<div class="ideas" data-ideas="${k}" data-ayuda="${ayuda}" hidden>${l.map((i) => `<button type="button" data-idea="${i}">${i}</button>`).join("")}</div>`).join("\n      ")}
       <div id="extras" class="panel"><div id="lista-extras" class="fila"></div><button type="button" id="anade-extra">Añadir otra foto</button><input type="file" id="archivo-extra" accept="image/*" hidden></div>
       <button class="principal" type="button" id="hacer-ia">Generar</button>
-      <p><span id="quedan"></span> Esta herramienta envía la foto a Cloudflare para editarla. Usa fotos tuyas o con permiso.</p>
+      <p><span id="quedan"></span> Esta herramienta envía la foto a Cloudflare para editarla. Usa fotos tuyas o con permiso. <a href="/usos-prohibidos/">Usos prohibidos</a></p>
     </div>
     <div class="panel con-foto" data-panel="fondo" hidden>
       <div id="hacer-fondo" class="panel-in"><button class="principal" type="button" style="width:100%">Quitar el fondo</button></div>
@@ -305,7 +305,7 @@ ${preguntas([["¿De verdad es gratis?", "Sí. Las herramientas que funcionan en 
   <div><p>Formato</p><div class="fila">${["1:1", "4:5", "9:16", "16:9", "3:2"].map((f) => `<button type="button" data-forma="${f}">${f}</button>`).join("")}</div></div></div>
   <div class="fila"><button class="principal" type="button" id="generar" style="flex:0 1 auto">Crear imagen</button></div>
   <progress id="espera" hidden aria-label="Creando la imagen"></progress>
-  <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> El texto se envía a Cloudflare para crear la imagen.</p>
+  <p id="mensaje" role="status"></p><p class="nota"><span id="quedan"></span> El texto se envía a Cloudflare para crear la imagen. <a href="/usos-prohibidos/">Usos prohibidos</a></p>
   <div id="creadas" class="grupo" hidden></div>
 </div>
 <section><h2>Para que salga bien</h2><ul class="lista"><li>Di qué se ve, dónde, con qué luz y en qué estilo.</li><li>Los textos dentro de la imagen suelen salir mal. Añádelos después.</li><li>Descarga las que te gusten: al cerrar la página se pierden.</li></ul></section>
@@ -339,6 +339,11 @@ ${preguntas([["¿Puedo hacer un GIF de un vídeo?", "Todavía no. De momento sol
 <h2>Qué datos se tratan</h2><p>No hay cuentas, cookies, publicidad ni herramientas de análisis. Para mostrarte la web y cargar las herramientas, estos servicios reciben tu dirección IP y datos técnicos del navegador, como ocurre en cualquier web:</p><ul class="lista"><li><strong>Cloudflare</strong>, cuando usas «Editar con IA» o «Crear imagen».</li><li><strong>Vercel</strong>, donde está alojada la web y la mayoría de las herramientas.</li><li><strong>jsDelivr</strong>, de donde se carga el motor de IA.</li><li><strong>Hugging Face</strong>, de donde se carga la herramienta de quitar fondo.</li></ul>
 <h2>Qué se guarda en tu navegador</h2><p>Las herramientas que ya has usado, para no cargarlas otra vez. Puedes borrarlas desde los ajustes de tu navegador, en los datos de esta web.</p>
 <h2>Cambios</h2><p>Si otra herramienta necesita enviar la foto a un servicio externo, se avisará antes de usarla.</p><p data-contacto hidden></p></article>` },
+  { url: "/usos-prohibidos/", titulo: "Usos prohibidos" + MARCA, desc: "Lo que no se puede hacer con las herramientas de Cuarto oscuro.", cuerpo: `
+<article class="texto"><h1>Usos prohibidos</h1><p>Estas normas valen para todas las herramientas. Las de inteligencia artificial, además, revisan cada petición de forma automática y bloquean las que no las cumplen.</p>
+<h2>Está prohibido</h2><ul class="lista"><li>Crear desnudos o contenido sexual de cualquier persona, real o inventada.</li><li>Cambiar la ropa, el pelo o el aspecto de menores, o crear cualquier contenido sexual en el que aparezcan.</li><li>Editar fotos de otras personas sin su permiso.</li><li>Humillar, acosar, amenazar o chantajear a alguien.</li><li>Hacer pasar una imagen falsa por real para engañar, desinformar o acusar a una persona.</li><li>Falsificar documentos, facturas, pruebas o carnés.</li><li>Quitar marcas de agua o firmas de fotos ajenas sin permiso de su autor.</li><li>Mostrar violencia extrema, autolesiones o mensajes de odio.</li></ul>
+<h2>Si una petición se bloquea por error</h2><p>El control automático puede equivocarse. Prueba a escribirlo de otra manera o con otra foto.</p>
+<h2>Tu responsabilidad</h2><p>Quien usa la herramienta es responsable de las fotos que sube y de lo que hace con el resultado. Algunas de estas conductas son delito.</p><p data-contacto hidden></p></article>` },
   { url: "/condiciones/", titulo: "Condiciones de uso" + MARCA, desc: "Condiciones de uso de Cuarto oscuro.", cuerpo: `
 <article class="texto"><h1>Condiciones de uso</h1><p>Cuarto oscuro es gratis. Al usarlo aceptas estas condiciones.</p>
 <h2>Tus fotos</h2><ul class="lista"><li>Las fotos que editas y los resultados siguen siendo tuyos.</li><li>Usa solo fotos tuyas o con permiso de su autor y de quien aparece en ellas.</li><li>No borres marcas de agua ni firmas de fotos ajenas sin permiso.</li><li>No uses la web para engañar, acosar ni humillar a nadie, ni para crear desnudos o contenido sexual.</li><li>No cambies la ropa, el pelo ni el aspecto de menores.</li></ul>
@@ -375,7 +380,7 @@ const pagina = (p) => `<!doctype html>
 <header class="ancho cabecera"><a class="marca" href="/">Cuarto oscuro</a><nav aria-label="Principal">${NAV(p.url)}</nav></header>
 <main class="ancho">${p.cuerpo}
 </main>
-<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/herramientas/">Todas las herramientas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><span data-contacto hidden></span></div></footer>
+<footer><div class="ancho"><span>Cuarto oscuro, 2026</span><a href="/herramientas/">Todas las herramientas</a><a href="/como-funciona/">Cómo funciona</a><a href="/privacidad/">Privacidad</a><a href="/condiciones/">Condiciones</a><a href="/usos-prohibidos/">Usos prohibidos</a><span data-contacto hidden></span></div></footer>
 </body>
 </html>
 `;
